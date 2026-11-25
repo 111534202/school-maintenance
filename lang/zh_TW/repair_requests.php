@@ -136,6 +136,7 @@ return [
         'dispatched' => '已派工。',
         'reassigned' => '已重新指派。',
         'returned' => '報修單已退回。',
+        'mail_failed' => '但通知信沒有寄出（請檢查「寄信設定」），請另外通知維修人員。',
         'completed' => '已驗收結案。',
         'rejected' => '驗收不通過，已退回維修人員重新處理。',
     ],

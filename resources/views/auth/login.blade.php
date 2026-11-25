@@ -6,7 +6,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>登入 - 學校設備維保電子化系統</title>
+    <title>登入 - 校園設備維保電子化系統</title>
     {{-- 登入逾時後在對話框裡點開資料，對話框裡會跑出登入頁（大小也不對）：改成整個畫面重新整理，
          外面的頁面會自己轉到完整的登入頁，登入後回到原本的列表。 --}}
     <script>
@@ -36,7 +36,7 @@
     </style>
 </head>
 <body class="tb-body">
-    <div class="login-band"><span class="brand">學校設備維保電子化系統</span></div>
+    <div class="login-band"><span class="brand">校園設備維保電子化系統</span></div>
     {{-- 整個畫面垂直、水平置中，把登入卡片放在螢幕正中間。 --}}
     <div class="container d-flex align-items-center justify-content-center py-5" style="min-height: calc(100vh - 60px);">
         {{-- 登入卡片：手機上佔滿寬度，大螢幕最寬 400px。 --}}

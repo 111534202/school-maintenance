@@ -103,10 +103,15 @@
                     {{-- 逐筆列出設備；一筆都沒有時改顯示 @empty 的提示。 --}}
                     @forelse ($devices as $device)
                         {{-- 重複報修的設備：手機版清單不另外列「近30天報修N次」，改成設備編號用紅色粗體字（data-onion-alert，同報修看板）。 --}}
-                        <tr data-modal-frame-href="{{ route('devices.show', $device) }}" data-modal-title="設備詳細" data-modal-size="xl" tabindex="0" role="link"
+                        {{-- 已停用（軟刪除）的設備沒有詳細頁可開，只留「還原」。 --}}
+                        <tr @unless ($device->trashed()) data-modal-frame-href="{{ route('devices.show', $device) }}" data-modal-title="設備詳細" data-modal-size="xl" tabindex="0" role="link" @endunless
                             @if ($device->recent_repairs_count >= \App\Models\Device::REPEAT_REPAIR_THRESHOLD) data-onion-alert="{{ __('devices.repeat_repair_badge', ['count' => $device->recent_repairs_count]) }}" @endif>
                             <td>
+                                @if ($device->trashed())
+                                    {{ $device->device_code }}
+                                @else
                                 <a href="{{ route('devices.show', $device) }}" class="text-decoration-none" data-modal-frame data-modal-title="設備詳細" data-modal-size="xl">{{ $device->device_code }}</a>
+                                @endif
                                 {{-- 重複報修提醒：近 30 天報修達到門檻次數，紅色粗體字；點了跳到報修看板，關鍵字帶入設備編號篩選；只有文字本身能點，點旁邊空白不會誤跳。 --}}
                                 @if ($device->recent_repairs_count >= \App\Models\Device::REPEAT_REPAIR_THRESHOLD)
                                     <div data-onion-skip><a href="{{ route('repairs.index', ['keyword' => $device->device_code, 'created_from' => now()->subDays(\App\Models\Device::REPEAT_REPAIR_DAYS)->toDateString(), 'status' => 'pending,assigned,pending_review,completed']) }}" class="small text-danger fw-bold text-decoration-none"
@@ -129,6 +134,16 @@
                             </td>
                             <td class="text-end tb-col-fit">
                                 <div class="d-inline-flex gap-1">
+                                    @if ($device->trashed())
+                                    {{-- 已停用的設備：只能還原（取消停用）。 --}}
+                                    <form method="POST" action="{{ route('devices.restore', $device) }}"
+                                        data-confirm="{{ __('devices.confirm.restore') }}" data-confirm-ok="{{ __('devices.actions.restore') }}">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button class="btn btn-outline-success btn-sm icon-btn" type="submit"
+                                            title="{{ __('devices.actions.restore') }}" aria-label="{{ __('devices.actions.restore') }}"><i class="bi bi-arrow-counterclockwise"></i></button>
+                                    </form>
+                                    @else
                                     {{-- 已淘汰的設備資料已定案，不放「修改」按鈕。 --}}
                                     @if ($device->status !== 'retired')
                                     <a class="btn btn-outline-primary btn-sm icon-btn" href="{{ route('devices.edit', $device) }}" data-modal-frame data-modal-title="修改設備" data-modal-size="lg"
@@ -146,6 +161,7 @@
                                         <button class="btn btn-outline-danger btn-sm icon-btn" type="submit"
                                             title="{{ __('devices.actions.disable') }}" aria-label="{{ __('devices.actions.disable') }}"><i class="bi bi-slash-circle"></i></button>
                                     </form>
+                                    @endif
                                     @endif
                                 </div>
                             </td>

@@ -38,7 +38,7 @@ class MaintenanceFlowTest extends TestCase
     {
         $device = $this->makeDevice();
 
-        return MaintenanceOrder::create([
+        $order = MaintenanceOrder::create([
             'maintenance_plan_id' => $this->makePlan($device)->id,
             'device_id' => $device->id,
             'device_category_id' => $device->device_category_id,
@@ -47,6 +47,11 @@ class MaintenanceFlowTest extends TestCase
             'assigned_to' => $status === MaintenanceOrder::STATUS_PENDING ? null : $this->admin->id,
             'scheduled_date' => now()->toDateString(),
         ]);
+
+        // 建立時間放在一年前：回報保養結果的執行時間不能早於工單建立時間。
+        $order->forceFill(['created_at' => now()->subYear()])->save();
+
+        return $order;
     }
 
     /** 計畫是一整個設備類別的工單（已派工），類別裡有 $codes 這幾台設備。 */
@@ -61,6 +66,7 @@ class MaintenanceFlowTest extends TestCase
             'maintenance_plan_id' => $plan->id, 'device_category_id' => $plan->device_category_id, 'source' => MaintenanceOrder::SOURCE_PERIODIC,
             'status' => MaintenanceOrder::STATUS_IN_PROGRESS, 'assigned_to' => $this->admin->id, 'scheduled_date' => now()->toDateString(),
         ]);
+        $order->forceFill(['created_at' => now()->subYear()])->save();   // 執行時間不能早於工單建立時間
 
         return [$order, $devices];
     }

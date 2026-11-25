@@ -248,6 +248,19 @@ class MaintenanceItemAndPlanWriteTest extends TestCase
         $this->assertDatabaseCount('maintenance_plans', 0);
     }
 
+    public function test_storing_a_plan_requires_a_target(): void
+    {
+        $item = $this->item();
+
+        // 沒選保養對象（設備或設備類別）不能新增計畫（feature 分支的保養對象是 targets[]，取代彭仕衡版的 device_category_id 必選）。
+        $this->from(route('maintenance-plans.create'))
+            ->post(route('maintenance-plans.store'), ['name' => '沒選對象', 'description' => '清潔', 'targets' => [], 'cycle_days' => 30, 'start_date' => '2026-10-07', 'item_ids' => [$item->id]])
+            ->assertRedirect(route('maintenance-plans.create'))
+            ->assertSessionHasErrors('targets');
+
+        $this->assertDatabaseCount('maintenance_plans', 0);
+    }
+
     #[DataProvider('usersWithoutManagePermission')]
     public function test_storing_a_plan_needs_the_manage_permission(array $permissions): void
     {
@@ -314,6 +327,23 @@ class MaintenanceItemAndPlanWriteTest extends TestCase
             ->assertRedirect(route('maintenance-plans.index'));
 
         $this->assertDatabaseHas('maintenance_plans', ['id' => $plan->id, 'is_active' => false]);
+    }
+
+    public function test_updating_a_plan_cannot_clear_its_targets(): void
+    {
+        $item = $this->item();
+        $plan = $this->planWith([$item]);
+
+        $this->from(route('maintenance-plans.edit', $plan))
+            ->put(route('maintenance-plans.update', $plan), ['name' => '清掉對象', 'description' => '清潔', 'targets' => [], 'cycle_days' => 30, 'start_date' => '2026-01-01', 'item_ids' => [$item->id]])
+            ->assertSessionHasErrors('targets');
+
+        $this->assertNotNull($plan->fresh()->device_category_id);
+    }
+
+    public function test_the_plan_form_marks_the_target_as_required(): void
+    {
+        $this->get(route('maintenance-plans.create'))->assertOk()->assertSee('設備／設備類別 <span class="text-danger">*</span>', false);
     }
 
     public function test_updating_a_plan_with_invalid_data_changes_nothing(): void

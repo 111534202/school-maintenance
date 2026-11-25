@@ -26,8 +26,8 @@ class AuditLogController extends Controller
         // 日期欄位如果有填，必須是正確的日期格式；亂填會導回並顯示錯誤。
         $request->validate([
             'date_from' => ['nullable', 'date'],
-            'date_to' => ['nullable', 'date'],
-        ]);
+            'date_to' => ['nullable', 'date', ...($request->filled('date_from') ? ['after_or_equal:date_from'] : [])],   // 迄日不能早於起日
+        ], ['date_to.after_or_equal' => '結束日期不能早於起始日期。']);
 
         $logs = $this->filteredQuery($request)
             ->paginate(15)   // 每頁 15 筆（全站列表一致）
@@ -72,7 +72,7 @@ class AuditLogController extends Controller
      */
     public function export(Request $request)
     {
-        $request->validate(['date_from' => ['nullable', 'date'], 'date_to' => ['nullable', 'date']]);
+        $request->validate(['date_from' => ['nullable', 'date'], 'date_to' => ['nullable', 'date', ...($request->filled('date_from') ? ['after_or_equal:date_from'] : [])]], ['date_to.after_or_equal' => '結束日期不能早於起始日期。']);
 
         return $this->exportList($request, $this->filteredQuery($request), AuditLogExportColumns::class, '操作紀錄', '操作紀錄-', '操作紀錄', 5000);
     }

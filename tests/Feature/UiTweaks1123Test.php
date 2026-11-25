@@ -78,6 +78,7 @@ class UiTweaks1123Test extends TestCase
         $this->actingAs($admin)->post(route('maintenance-plans.create-order', $plan))->assertSessionHas('success');
         $order = MaintenanceOrder::sole();
         $order->update(['status' => MaintenanceOrder::STATUS_IN_PROGRESS, 'assigned_to' => $admin->id]);
+        $order->forceFill(['created_at' => now()->subYear()])->save();   // 執行時間不能早於工單建立時間
 
         $this->get(route('maintenance-orders.results.create', $order))->assertOk()
             ->assertSee('name="ng_device_ids[]"', false)->assertSee('PROJ-1')->assertSee('AC-1')->assertDontSee('AC-OLD');

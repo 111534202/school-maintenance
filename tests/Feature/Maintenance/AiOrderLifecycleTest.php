@@ -36,6 +36,7 @@ class AiOrderLifecycleTest extends TestCase
         app(PreventiveCandidateService::class)->scan();
 
         $order = app(PreventiveCandidateService::class)->approve(PreventiveCandidate::firstOrFail());
+        $order->forceFill(['created_at' => now()->subYear()])->save();   // 執行時間不能早於工單建立時間
         if ($dispatch) {
             $this->patch(route('maintenance-orders.assign', $order), ['assigned_to' => $this->admin->id])->assertSessionHas('success');
         }

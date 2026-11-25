@@ -54,6 +54,8 @@ class DeviceController extends Controller
                 ->visibleOnBoard($user)
                 ->where('created_at', '>=', now()->subDays(Device::REPEAT_REPAIR_DAYS)->startOfDay())
                 ->where('status', '<>', \App\Enums\RepairRequestStatus::Returned->value)])
+            // 篩選「停用」時，連已停用（軟刪除、平常不在列表）的設備一起列出，才找得到並還原它們。
+            ->when($request->input('status') === 'disabled', fn ($query) => $query->withTrashed())
             ->tap(fn ($query) => $this->applyFilters($query, $request))
             ->orderBy('device_code')   // 依設備編號排序
             ->paginate(15)
@@ -220,6 +222,23 @@ class DeviceController extends Controller
     }
 
     /**
+     * 還原已停用的設備（PATCH /devices/{device}/restore）：取消軟刪除，狀態回到正常
+     * （「待維修」不存資料庫，由未結案的報修單推算，所以還原時只要改回正常）。
+     * 在設備列表篩選狀態「停用」就會看到已停用的設備與「還原」按鈕。
+     */
+    public function restore(Device $device): \Illuminate\Http\RedirectResponse
+    {
+        if (! $device->trashed()) {
+            return $this->backToList('devices.index')->with('error', __('devices.flash.not_disabled'));
+        }
+
+        $device->restore();
+        DeviceStatusService::updateStatus($device, 'normal', '設備還原（取消停用）');
+
+        return $this->backToList('devices.index')->with('success', __('devices.flash.restored'));
+    }
+
+    /**
      * 匯出設備清單（GET /devices/export）：依目前的篩選條件輸出 Excel，單次最多 5000 筆，並寫入操作紀錄。
      * 預覽視窗會帶 columns[]（勾選的欄位）與 ids[]（勾選的設備）；流程見 ExportsList。
      */
@@ -331,7 +350,7 @@ class DeviceController extends Controller
             'brand' => ['nullable', 'string', 'max:255'],                             // 品牌
             'model' => ['nullable', 'string', 'max:255'],                             // 型號
             'serial_number' => ['nullable', 'string', 'max:255'],                     // 序號
-            'warranty_end_date' => ['nullable', 'date'],                                 // 保固到期日
+            'warranty_end_date' => ['nullable', 'date', 'after_or_equal:2000-01-01', 'before:2100-01-01'],   // 保固到期日（合理範圍）
             // 教室不能指到已被軟刪除的教室，exists 預設不看 deleted_at
             'classroom_id' => ['required', Rule::exists('classrooms', 'id')->whereNull('deleted_at')],
             // 狀態只能是 Device::STATUSES 列出的幾種（normal / retired / disabled；待維修由報修單推算，不能手動設）。

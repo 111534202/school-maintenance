@@ -4,7 +4,7 @@
 return [
     // 忘記密碼寄出的臨時密碼信（resources/views/emails/auth/temporary-password.blade.php）。
     'temporary_password' => [
-        'subject' => '【學校設備維保系統】你的臨時密碼',
+        'subject' => '【校園設備維保系統】你的臨時密碼',
         'heading' => '臨時密碼',
         'intro' => ':name 你好，帳號「:account」申請了忘記密碼。下面是你的臨時密碼：',
         'expires' => '這組臨時密碼在 :time 以前有效，而且只能用一次。',

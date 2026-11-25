@@ -136,6 +136,7 @@ return [
         'dispatched' => 'Dispatched.',
         'reassigned' => 'Reassigned.',
         'returned' => 'Repair request returned.',
+        'mail_failed' => 'However, the notification email could not be sent (please check the mail settings); please tell the technician yourself.',
         'completed' => 'Accepted and closed.',
         'rejected' => 'Sent back for rework.',
     ],

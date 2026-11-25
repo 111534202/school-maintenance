@@ -43,6 +43,21 @@ class DeviceProfileTest extends TestCase
             ->assertSee('AI 辨識');
     }
 
+    // 摘要的「已完成」要和列表上的標籤一致：NG 的工單列表顯示「待轉報修」，不能算成已完成。
+    // feature 分支的流程：NG 的工單先是「已轉報修」，轉出的報修單都結案後才自動「已完成」（列表也顯示已完成），
+    // 所以「已完成」只看工單狀態：還在已轉報修的不算，報修都結案、已完成的算。
+    public function test_completed_count_follows_the_order_status(): void
+    {
+        $device = $this->makeDevice();
+        $this->addHistory($device, 'onon');
+        MaintenanceOrder::query()->whereHas('result', fn ($q) => $q->where('result', 'ng'))->oldest('id')->first()
+            ->update(['status' => MaintenanceOrder::STATUS_CONVERTED]);
+
+        $this->get(route('device-profile.show', $device))
+            ->assertOk()
+            ->assertSee('共 4 筆、已完成 3 筆', false);
+    }
+
     public function test_profile_shows_the_ai_risk_breakdown(): void
     {
         $device = $this->makeDevice();
@@ -172,6 +187,7 @@ class DeviceProfileTest extends TestCase
             'assigned_to' => $admin->id,
             'scheduled_date' => now()->toDateString(),
         ]);
+        $order->forceFill(['created_at' => now()->subYear()])->save();   // 執行時間不能早於工單建立時間
 
         $this->post(route('maintenance-orders.results.store', $order), [
             'result' => 'ng',
