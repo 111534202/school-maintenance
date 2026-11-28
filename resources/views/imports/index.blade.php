@@ -30,7 +30,7 @@
         <form method="POST" action="{{ route('imports.preview', $importer->type()) }}" enctype="multipart/form-data" class="row g-2 align-items-end">
             @csrf
             <div class="col-md-8">
-                <label for="file" class="form-label">{{ __('imports.choose_file') }}</label>
+                <label for="file" class="form-label">{{ __('imports.choose_file') }} <span class="text-danger">*</span></label>
                 <input type="file" class="form-control @error('file') is-invalid @enderror" id="file" name="file" accept=".xlsx,.csv,.txt" required>
                 @error('file')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 <div class="form-text">{{ __('imports.file_hint') }}</div>

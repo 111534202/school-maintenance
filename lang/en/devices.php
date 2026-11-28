@@ -72,7 +72,7 @@ return [
 
     'confirm' => [
         'disable' => 'Disable this device?',
-        'restore' => 'Restore this disabled device? Its status returns to normal and it appears in the list again.',
+        'restore' => 'Restore this disabled device? Its status returns to normal.',
     ],
 
     'form' => [
@@ -119,7 +119,7 @@ return [
     'flash' => [
         'created' => 'Device added.',
         'updated' => 'Device updated.',
-        'disabled' => 'Device disabled. (To find it again: filter the device list by status "Disabled" and press "Restore".)',
+        'disabled' => 'Device disabled. (It stays in the device list; press "Restore" to undo.)',
         'restored' => 'Device restored.',
         'not_disabled' => 'This device is not disabled; nothing to restore.',
     ],

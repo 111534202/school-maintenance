@@ -36,7 +36,7 @@
                 <form method="POST" action="{{ route('password.email') }}">
                     @csrf
                     <div class="mb-3">
-                        <label for="email" class="form-label">註冊時的 Email</label>
+                        <label for="email" class="form-label">註冊時的 Email <span class="text-danger">*</span></label>
                         <input type="email" class="form-control" id="email" name="email" value="{{ old('email') }}" autocomplete="email" autofocus required>
                     </div>
                     <button type="submit" class="btn btn-primary w-100">寄送臨時密碼</button>

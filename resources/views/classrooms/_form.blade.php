@@ -40,28 +40,28 @@
     </div>
 
     <div class="col-md-4">
-        <label for="campus" class="form-label">{{ __('classrooms.form.campus') }}</label>
+        <label for="campus" class="form-label">{{ __('classrooms.form.campus') }} <span class="text-danger">*</span></label>
         {{-- 校區（必填）。 --}}
         <input type="text" id="campus" name="campus" class="form-control @error('campus') is-invalid @enderror" value="{{ old('campus', $classroom->campus ?? '') }}" required>
     </div>
     <div class="col-md-4">
-        <label for="building" class="form-label">{{ __('classrooms.form.building') }}</label>
+        <label for="building" class="form-label">{{ __('classrooms.form.building') }} <span class="text-danger">*</span></label>
         {{-- 大樓（必填）。 --}}
         <input type="text" id="building" name="building" class="form-control @error('building') is-invalid @enderror" value="{{ old('building', $classroom->building ?? '') }}" required>
     </div>
     <div class="col-md-4">
-        <label for="floor" class="form-label">{{ __('classrooms.form.floor') }}</label>
+        <label for="floor" class="form-label">{{ __('classrooms.form.floor') }} <span class="text-danger">*</span></label>
         {{-- 樓層（必填）。 --}}
         <input type="text" id="floor" name="floor" class="form-control @error('floor') is-invalid @enderror" value="{{ old('floor', $classroom->floor ?? '') }}" required>
     </div>
 
     <div class="col-md-6">
-        <label for="classroom_code" class="form-label">{{ __('classrooms.form.classroom_code') }}</label>
+        <label for="classroom_code" class="form-label">{{ __('classrooms.form.classroom_code') }} <span class="text-danger">*</span></label>
         {{-- 教室代碼：整個系統不可重複（後端驗證）。 --}}
         <input type="text" id="classroom_code" name="classroom_code" class="form-control @error('classroom_code') is-invalid @enderror" value="{{ old('classroom_code', $classroom->classroom_code ?? '') }}" required>
     </div>
     <div class="col-md-6">
-        <label for="name" class="form-label">{{ __('classrooms.form.name') }}</label>
+        <label for="name" class="form-label">{{ __('classrooms.form.name') }} <span class="text-danger">*</span></label>
         {{-- 教室名稱（必填）。 --}}
         <input type="text" id="name" name="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name', $classroom->name ?? '') }}" required>
     </div>

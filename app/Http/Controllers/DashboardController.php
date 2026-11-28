@@ -124,17 +124,17 @@ class DashboardController extends Controller
 
         // ---- 設備（需要設備主檔權限）----
         if ($user->can('devices.manage')) {   // can()：這個人有沒有這項權限（管理員永遠是 true）
-            $data['deviceTotal'] = Device::count();   // 設備總數
+            $data['deviceTotal'] = Device::where('status', '<>', 'retired')->count();   // 設備總數：不含已淘汰（停用的是軟刪除，本來就不算）
         }
 
         // ---- 用戶（需要用戶主檔權限）----
         if ($user->can('users.manage')) {
-            $data['userTotal'] = User::count();   // 用戶總數
+            $data['userTotal'] = User::where('is_active', true)->count();   // 用戶數量：只算啟用中的帳號（軟刪除的本來就不算）
         }
 
         // ---- 教室（需要教室主檔權限）----
         if ($user->can('classrooms.manage')) {
-            $data['classroomTotal'] = Classroom::count();
+            $data['classroomTotal'] = Classroom::where('is_active', true)->count();   // 教室數量：只算啟用中的教室
             // 預約狀態為 abnormal 的教室，卡片上會用紅字提示「設備異常教室 N 間」。
             $data['classroomAbnormal'] = Classroom::withAbnormalDevices()->count();
         }

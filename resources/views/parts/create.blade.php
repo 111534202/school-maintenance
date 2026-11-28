@@ -21,7 +21,7 @@
             <p class="form-text mt-0">系統上線前就已經有的庫存可以填在這裡，會建立一筆「期初庫存」採購批次。之後進貨請在零件履歷按「新增採購」。</p>
             <div class="row g-3 mb-4">
                 <div class="col-sm-6">
-                    <label for="current_stock" class="form-label">期初庫存數量</label>
+                    <label for="current_stock" class="form-label">期初庫存數量 <span class="text-danger">*</span></label>
                     <input type="number" id="current_stock" name="current_stock" min="0" required
                         class="form-control @error('current_stock') is-invalid @enderror" value="{{ old('current_stock', 0) }}">
                     @error('current_stock')<div class="invalid-feedback">{{ $message }}</div>@enderror

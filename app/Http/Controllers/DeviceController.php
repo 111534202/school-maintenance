@@ -48,8 +48,8 @@ class DeviceController extends Controller
             ->withCount(['repairRequests as recent_repairs_count' => fn ($repairs) => $repairs
                 ->visibleOnBoard($user)
                 ->where('created_at', '>=', now()->subDays(Device::REPEAT_REPAIR_DAYS)->startOfDay())])
-            // 篩選「停用」時，連已停用（軟刪除、平常不在列表）的設備一起列出，才找得到並還原它們。
-            ->when($request->input('status') === 'disabled', fn ($query) => $query->withTrashed())
+            // 已停用的設備（軟刪除）也直接列在主檔，不用先篩選「停用」才看得到；列上有「還原」可以取消停用。
+            ->withTrashed()
             ->tap(fn ($query) => $this->applyFilters($query, $request))
             ->orderBy('device_code')   // 依設備編號排序
             ->paginate(15)
@@ -187,7 +187,7 @@ class DeviceController extends Controller
         return redirect()->route('devices.index')->with('success', __('devices.flash.updated'));
     }
 
-    /** 停用設備（PATCH /devices/{device}/disable）：狀態改成 disabled 並軟刪除（資料保留，不再出現在列表）。 */
+    /** 停用設備（PATCH /devices/{device}/disable）：狀態改成 disabled 並軟刪除（資料保留，列表上仍看得到，可以還原）。 */
     public function disable(Device $device)
     {
         // 已淘汰是定案：不能再停用（資料唯讀，狀態也不能改成停用）。
@@ -206,7 +206,7 @@ class DeviceController extends Controller
     /**
      * 還原已停用的設備（PATCH /devices/{device}/restore）：取消軟刪除，狀態回到正常
      * （如果它還有「處理中」的報修就回到維修中），所在教室的異常標記一併重新計算。
-     * 在設備列表篩選狀態「停用」就會看到已停用的設備與「還原」按鈕。
+     * 已停用的設備直接列在設備主檔，列上有「還原」按鈕。
      */
     public function restore(Device $device): \Illuminate\Http\RedirectResponse
     {
@@ -227,7 +227,8 @@ class DeviceController extends Controller
      */
     public function export(Request $request)
     {
-        $query = Device::with(['category', 'classroom'])->orderBy('device_code');
+        // 和列表一致：已停用的設備也一起匯出。
+        $query = Device::withTrashed()->with(['category', 'classroom'])->orderBy('device_code');
         $this->applyFilters($query, $request);
 
         $rows = $query->limit(5000)->get()->map(fn (Device $device) => [

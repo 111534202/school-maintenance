@@ -10,7 +10,7 @@
     <div class="card-body p-4">
         <div class="row g-3">
             <div class="col-md-8">
-                <label for="title" class="form-label">{{ __('knowledge_base.form.title') }}</label>
+                <label for="title" class="form-label">{{ __('knowledge_base.form.title') }} <span class="text-danger">*</span></label>
                 {{-- 標題。old('title', 預設值)：驗證失敗導回時帶回剛輸入的內容，否則顯示目前文章的標題（新增時是空白）。 --}}
                 <input type="text" class="form-control" id="title" name="title" value="{{ old('title', $entry->title ?? '') }}" required>
             </div>
@@ -32,7 +32,7 @@
     </div>
 </div>
 <div class="card shadow-sm mb-3">
-    <div class="card-header bg-white form-section-title"><i class="bi bi-exclamation-triangle me-2"></i>{{ __('knowledge_base.form.symptom') }}</div>
+    <div class="card-header bg-white form-section-title"><i class="bi bi-exclamation-triangle me-2"></i>{{ __('knowledge_base.form.symptom') }} <span class="text-danger">*</span></div>
     <div class="card-body p-4">
         {{-- 標題列已經寫了欄位名稱，標籤只給螢幕閱讀器用。 --}}
         <label for="symptom" class="form-label visually-hidden">{{ __('knowledge_base.form.symptom') }}</label>
@@ -41,7 +41,7 @@
     </div>
 </div>
 <div class="card shadow-sm">
-    <div class="card-header bg-white form-section-title"><i class="bi bi-list-ol me-2"></i>{{ __('knowledge_base.form.solution') }}</div>
+    <div class="card-header bg-white form-section-title"><i class="bi bi-list-ol me-2"></i>{{ __('knowledge_base.form.solution') }} <span class="text-danger">*</span></div>
     <div class="card-body p-4">
         <label for="solution" class="form-label visually-hidden">{{ __('knowledge_base.form.solution') }}</label>
         {{-- 自助排除步驟（多行文字框），建議一行寫一個步驟。 --}}

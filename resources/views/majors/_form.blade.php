@@ -12,27 +12,27 @@
                 <div class="form-text">{{ __('majors.form.code_hint') }}</div>
             </div>
             <div class="col-md-8">
-                <label for="name" class="form-label">{{ __('majors.form.name') }}</label>
+                <label for="name" class="form-label">{{ __('majors.form.name') }} <span class="text-danger">*</span></label>
                 <input type="text" class="form-control @error('name') is-invalid @enderror" id="name" name="name"
                     value="{{ old('name', $major->name ?? '') }}" required>
                 @error('name')<div class="invalid-feedback">{{ $message }}</div>@enderror
             </div>
             <div class="col-md-4">
-                <label for="abbreviation" class="form-label">{{ __('majors.form.abbreviation') }}</label>
+                <label for="abbreviation" class="form-label">{{ __('majors.form.abbreviation') }} <span class="text-danger">*</span></label>
                 <input type="text" class="form-control @error('abbreviation') is-invalid @enderror" id="abbreviation" name="abbreviation" maxlength="10"
                     value="{{ old('abbreviation', $major->abbreviation ?? '') }}" required>
                 @error('abbreviation')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 <div class="form-text">{{ __('majors.form.abbreviation_hint') }}</div>
             </div>
             <div class="col-md-4">
-                <label for="grade_count" class="form-label">{{ __('majors.form.grade_count') }}</label>
+                <label for="grade_count" class="form-label">{{ __('majors.form.grade_count') }} <span class="text-danger">*</span></label>
                 <input type="number" class="form-control @error('grade_count') is-invalid @enderror" id="grade_count" name="grade_count" min="1" max="{{ \App\Models\Major::MAX_GRADES }}"
                     value="{{ old('grade_count', $major->grade_count ?? 5) }}" required>
                 @error('grade_count')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 <div class="form-text">{{ __('majors.form.grade_count_hint') }}</div>
             </div>
             <div class="col-md-4">
-                <label for="class_count" class="form-label">{{ __('majors.form.class_count') }}</label>
+                <label for="class_count" class="form-label">{{ __('majors.form.class_count') }} <span class="text-danger">*</span></label>
                 <input type="number" class="form-control @error('class_count') is-invalid @enderror" id="class_count" name="class_count" min="1" max="{{ count(\App\Models\Major::SECTION_NAMES) }}"
                     value="{{ old('class_count', $major->class_count ?? 2) }}" required>
                 @error('class_count')<div class="invalid-feedback">{{ $message }}</div>@enderror

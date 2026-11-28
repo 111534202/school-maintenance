@@ -277,6 +277,45 @@ class DashboardAndNotificationTest extends TestCase
         $response->assertSee(route('users.index'), false);
     }
 
+    // 近 14 日新增報修的折線圖：點某一天的點看那一天；點其他地方看這 14 天（13 天前到今天）。
+    public function test_repair_trend_chart_links_each_day_and_the_whole_14_days(): void
+    {
+        $this->loginAsAnyUser();
+        $today = now()->toDateString();
+        $from = now()->subDays(13)->toDateString();
+
+        $response = $this->get(route('dashboard'))->assertOk();
+
+        $response->assertSee(json_encode(route('repairs.index', ['created_from' => $from, 'created_to' => $today]), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT), false);
+        $response->assertSee(json_encode(route('repairs.index', ['created_from' => $today, 'created_to' => $today]), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT), false);
+        $response->assertSee('spec.rangeUrl', false);
+    }
+
+    // 主控台的數量只算使用中的：用戶、教室只算啟用中，設備不含已淘汰（停用的設備是軟刪除，本來就不算）。
+    public function test_dashboard_counts_only_active_users_classrooms_and_unretired_devices(): void
+    {
+        $this->makeDevices();
+        $this->loginAsAnyUser();
+        User::factory()->count(2)->create();
+        User::factory()->create(['is_active' => false]);
+        Classroom::create([
+            'department_id' => Department::first()->id, 'campus' => '本校區', 'building' => 'A棟',
+            'floor' => '2', 'classroom_code' => 'A201', 'name' => 'A201 教室', 'is_active' => false,
+        ]);
+        Device::create([
+            'device_code' => 'DEV-OLD', 'device_category_id' => DeviceCategory::first()->id,
+            'classroom_id' => Classroom::first()->id, 'status' => 'retired',
+        ]);
+
+        $response = $this->get(route('dashboard'))->assertOk();
+
+        $response->assertViewHas('deviceTotal', 3);
+        $response->assertViewHas('userTotal', 3);       // admin + 2，停用的不算
+        $response->assertViewHas('classroomTotal', 1);  // 停用的教室不算
+        $response->assertSee(htmlspecialchars(route('users.index', ['status' => 'active'])), false);
+        $response->assertSee(htmlspecialchars(route('classrooms.index', ['is_active' => 1])), false);
+    }
+
     // 搬進主檔的圖表：設備主檔有設備狀態圖、用戶主檔有身分分布圖，點圖會帶著篩選條件跳回該主檔。
     public function test_master_pages_hold_the_charts_that_left_the_dashboard(): void
     {

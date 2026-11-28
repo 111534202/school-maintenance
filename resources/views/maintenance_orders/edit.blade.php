@@ -20,7 +20,7 @@
                     </div>
 
                     <div class="mb-3">
-                        <label for="scheduled_date" class="form-label">排定保養日期</label>
+                        <label for="scheduled_date" class="form-label">排定保養日期 <span class="text-danger">*</span></label>
                         <input type="date" id="scheduled_date" name="scheduled_date" class="form-control @error('scheduled_date') is-invalid @enderror" required
                             value="{{ old('scheduled_date', $maintenanceOrder->scheduled_date?->toDateString()) }}">
                         @error('scheduled_date')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror

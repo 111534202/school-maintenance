@@ -1173,7 +1173,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 if (period.is_class) {
                     addScheduleText(cell, 'div', period.class_name || '已有課程', 'fw-semibold');
-                    addScheduleText(cell, 'div', period.course_name || '課程中', 'small');
+                    // 時間已過的課程：不再寫「課程中」，改成和空堂一樣的「時間已過」標籤（有課名的話仍保留課名）。
+                    if (period.course_name) {
+                        addScheduleText(cell, 'div', period.course_name, 'small' + (isPast ? ' mb-2' : ''));
+                    } else if (!isPast) {
+                        addScheduleText(cell, 'div', '課程中', 'small');
+                    }
                 } else if (!hasApproved && !pending.length) {
                     addScheduleText(cell, 'div', '空堂', 'fw-semibold mb-2');
                     if (!isPast) {
@@ -1230,8 +1235,8 @@ document.addEventListener('DOMContentLoaded', function () {
                     );
                 }
 
-                if (occupied) {
-                    // 已有課堂時保留班級與課程資訊，不額外顯示不可選標籤。
+                if (occupied && !(period.is_class && isPast)) {
+                    // 已有課堂（還沒過）或已借用時保留班級與課程資訊，不額外顯示不可選標籤。
                 } else if (isPast) {
                     // 格子太窄需要換行時，只會斷成「時間／已過」兩行（每兩個字不拆開）。
                     addScheduleText(cell, 'span', '', 'badge text-bg-light border text-muted tt-past').innerHTML = '<span class="text-nowrap">時間</span><wbr><span class="text-nowrap">已過</span>';

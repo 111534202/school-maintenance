@@ -41,12 +41,12 @@
                 <form method="POST" action="{{ route('password.update') }}">
                     @csrf
                     <div class="mb-3">
-                        <label for="password" class="form-label">新密碼</label>
+                        <label for="password" class="form-label">新密碼 <span class="text-danger">*</span></label>
                         <input type="password" class="form-control" id="password" name="password" autocomplete="new-password" autofocus required>
                         <div class="form-text">至少 8 個字元。</div>
                     </div>
                     <div class="mb-4">
-                        <label for="password_confirmation" class="form-label">再輸入一次新密碼</label>
+                        <label for="password_confirmation" class="form-label">再輸入一次新密碼 <span class="text-danger">*</span></label>
                         <input type="password" class="form-control" id="password_confirmation" name="password_confirmation" autocomplete="new-password" required>
                     </div>
                     <button type="submit" class="btn btn-primary w-100">儲存新密碼</button>

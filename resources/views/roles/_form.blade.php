@@ -21,7 +21,7 @@
         @endif
         <div class="row g-3">
             <div class="col-md-5">
-                <label for="name" class="form-label">{{ __('roles.form.name') }}</label>
+                <label for="name" class="form-label">{{ __('roles.form.name') }} <span class="text-danger">*</span></label>
                 {{-- @error('欄位')：驗證失敗時讓框變紅；old('name', 預設值)：驗證失敗導回時帶回剛剛輸入的內容。 --}}
                 <input type="text" class="form-control @error('name') is-invalid @enderror" id="name" name="name"
                     value="{{ old('name', $role->name ?? '') }}" required>

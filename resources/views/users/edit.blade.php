@@ -32,13 +32,13 @@
                 <div class="card-body">
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label for="reset_password" class="form-label">{{ __('users.form.new_password') }}</label>
+                            <label for="reset_password" class="form-label">{{ __('users.form.new_password') }} <span class="text-danger">*</span></label>
                             {{-- 新密碼（至少 8 碼）。 --}}
                             <input type="password" class="form-control" id="reset_password" name="password" autocomplete="new-password" required data-reveal>
                             <div class="form-text">{{ __('users.form.password_hint') }}</div>
                         </div>
                         <div class="col-md-6">
-                            <label for="reset_password_confirmation" class="form-label">{{ __('users.form.password_confirmation') }}</label>
+                            <label for="reset_password_confirmation" class="form-label">{{ __('users.form.password_confirmation') }} <span class="text-danger">*</span></label>
                             {{-- 確認新密碼：必須和上面一致。 --}}
                             <input type="password" class="form-control" id="reset_password_confirmation" name="password_confirmation" autocomplete="new-password" required data-reveal>
                         </div>

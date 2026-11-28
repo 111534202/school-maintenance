@@ -160,7 +160,7 @@
                             <form method="POST" action="{{ route('repairs.assign', $repairRequest) }}">
                                 @csrf
                                 <div class="mb-3">
-                                    <label for="assigned_to" class="form-label">{{ __('repair_requests.show.assignee_field_label') }}</label>
+                                    <label for="assigned_to" class="form-label">{{ __('repair_requests.show.assignee_field_label') }} <span class="text-danger">*</span></label>
                                     <select class="form-select" id="assigned_to" name="assigned_to" required>
                                         <option value="">{{ __('repair_requests.show.assignee_field_placeholder') }}</option>
                                         {{-- 維修人員下拉選單：只列「身分有勾選可被指派、且帳號啟用中」的用戶（Controller 準備的 $technicians）。 --}}
@@ -225,7 +225,7 @@
                             <div class="collapse mt-3" id="rejectBox">
                                 <form method="POST" action="{{ route('repairs.reject', $repairRequest) }}">
                                     @csrf
-                                    <label for="rejection_reason" class="form-label">{{ __('repair_requests.show.rejection_reason_label') }}</label>
+                                    <label for="rejection_reason" class="form-label">{{ __('repair_requests.show.rejection_reason_label') }} <span class="text-danger">*</span></label>
                                     <textarea class="form-control mb-3" id="rejection_reason" name="rejection_reason" rows="3" required></textarea>
                                     <button class="btn btn-danger w-100" type="submit"><i class="bi bi-arrow-counterclockwise me-1"></i>{{ __('repair_requests.show.confirm_reject') }}</button>
                                 </form>
@@ -244,7 +244,7 @@
                                 <form method="POST" action="{{ route('repairs.reassign', $repairRequest) }}">
                                     @csrf
                                     <div class="mb-3">
-                                        <label for="reassign_assigned_to" class="form-label">{{ __('repair_requests.show.reassign_to_label') }}</label>
+                                        <label for="reassign_assigned_to" class="form-label">{{ __('repair_requests.show.reassign_to_label') }} <span class="text-danger">*</span></label>
                                         <select class="form-select" id="reassign_assigned_to" name="assigned_to" required>
                                             <option value="">{{ __('repair_requests.show.assignee_field_placeholder') }}</option>
                                             @foreach ($technicians as $technician)

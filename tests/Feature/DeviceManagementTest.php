@@ -161,7 +161,7 @@ class DeviceManagementTest extends TestCase
         $this->put(route('devices.update', $device), $this->payload(['device_code' => 'DEV-2']))->assertSessionHasErrors('device_code');
     }
 
-    // 停用設備：狀態變成 disabled 並軟刪除（資料保留、列表看不到），所在教室重新計算標記。
+    // 停用設備：狀態變成 disabled 並軟刪除（資料保留，列表仍列出並可還原），所在教室重新計算標記。
     public function test_disable_soft_deletes_the_device_and_recalculates_the_classroom(): void
     {
         $device = $this->makeDevice(['is_core' => true, 'status' => 'repairing']);
@@ -171,18 +171,22 @@ class DeviceManagementTest extends TestCase
 
         $this->assertSoftDeleted('devices', ['id' => $device->id]);
         $this->assertSame('disabled', Device::withTrashed()->find($device->id)->status);
-        $this->get(route('devices.index'))->assertDontSee('DEV-1');
+        $this->get(route('devices.index'))->assertSee(route('devices.restore', $device), false);
         $this->assertDatabaseHas('audit_logs', ['action' => 'status_changed', 'loggable_id' => $device->id]);
     }
 
-    // 已停用（軟刪除）的設備：篩選狀態「停用」找得到並有「還原」鈕；還原後回到正常、重新出現在列表、教室標記重新計算。
+    // 已停用（軟刪除）的設備：直接列在主檔、有「還原」鈕；還原後回到正常、教室標記重新計算。
     public function test_a_disabled_device_can_be_found_and_restored(): void
     {
         $device = $this->makeDevice(['is_core' => true]);
         $this->patch(route('devices.disable', $device))->assertRedirect(route('devices.index'));
 
-        // 預設列表看不到；篩選「停用」看得到，而且有還原按鈕、沒有詳細頁連結。
-        $this->get(route('devices.index'))->assertDontSee('DEV-1');
+        // 停用的設備直接列在主檔（不用先篩選），有還原按鈕、沒有詳細頁連結；篩選「停用」也找得到，篩「正常」就不會出現。
+        $this->get(route('devices.index'))
+            ->assertOk()
+            ->assertSee('DEV-1')
+            ->assertSee(route('devices.restore', $device), false);
+        $this->get(route('devices.index', ['status' => 'normal']))->assertDontSee('DEV-1');
         $this->get(route('devices.index', ['status' => 'disabled']))
             ->assertOk()
             ->assertSee('DEV-1')
