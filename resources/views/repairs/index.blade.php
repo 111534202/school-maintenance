@@ -44,21 +44,26 @@
                 </div>
                 <div>
                     <label for="status" class="form-label small mb-1">{{ __('repair_requests.filter.status') }}</label>
-                    <select id="status" name="status" class="form-select form-select-sm" style="width: 9rem;">
+                    @php
+                        // 目前的狀態篩選：單一狀態，或主控台、教室主檔帶來的好幾個狀態（例如「新報修、已派工」；?open=1 是全部未結案）。
+                        $statusFilter = \App\Http\Controllers\RepairRequestController::boardStatusFilter(request());
+                        $statusValue = implode(',', $statusFilter);
+                    @endphp
+                    <select id="status" name="status" class="form-select form-select-sm" style="width: auto; min-width: 9rem;">
                         <option value="">{{ __('repair_requests.filter.status_all') }}</option>
-                        {{-- 從主控台「待修數」連過來時狀態是多個（pending,assigned）：下拉選單多出一個選項顯示「多個狀態」，按篩選才不會被洗掉。 --}}
-                        @if (str_contains((string) request('status'), ','))
-                            <option value="{{ request('status') }}" selected>多個狀態</option>
+                        {{-- 好幾個狀態：多一個選項直接寫出「新報修、已派工」並選起來，篩選列就看得出目前的範圍（不另外寫灰字說明）。 --}}
+                        @if (count($statusFilter) > 1)
+                            <option value="{{ $statusValue }}" selected>{{ collect($statusFilter)->map(fn ($s) => \App\Enums\RepairRequestStatus::from($s)->label())->implode('、') }}</option>
                         @endif
                         {{-- 沒有驗收權限的人下拉選單沒有「已結案」，但從主控台工時卡片連過來時狀態就是已結案：補一個選項，按篩選才不會被洗掉。 --}}
-                        @if (request('status') === 'completed' && ! auth()->user()->can('repairs.accept'))
+                        @if ($statusValue === 'completed' && ! auth()->user()->can('repairs.accept'))
                             <option value="completed" selected>{{ \App\Enums\RepairRequestStatus::Completed->label() }}</option>
                         @endif
                         {{-- 狀態下拉選單：列出所有案件狀態（新報修、已派工、處理中、待驗收、已結案）。 --}}
                         @foreach ($statuses as $statusOption)
                             {{-- 沒有驗收權限的人，看板的「待驗收」「已結案」選項整個隱藏。 --}}
                             @continue(in_array($statusOption->value, ['pending_review', 'completed'], true) && ! auth()->user()->can('repairs.accept'))
-                            <option value="{{ $statusOption->value }}" @selected(request('status') === $statusOption->value)>
+                            <option value="{{ $statusOption->value }}" @selected($statusValue === $statusOption->value)>
                                 {{ $statusOption->label() }}
                             </option>
                         @endforeach
@@ -98,7 +103,8 @@
                 @endif
                 {{-- 其他從主控台、教室主檔、通知鈴鐺連過來的進階篩選（只看未結案、新增日期範圍、設備所在教室、設備類別、指派給我），
                      按「篩選」時同樣要帶著，不然一篩選就被洗掉。狀態若是多個（例如 pending,assigned）下拉選單選不到，也一併帶著。 --}}
-                @foreach (['open', 'created_from', 'created_to', 'device_classroom_id', 'device_category_id', 'assigned_to_me', 'acceptable', 'ended_from', 'ended_to'] as $carry)
+                {{-- （?open=1 已經換成狀態欄的「新報修、已派工、處理中、待驗收」，按篩選時由狀態欄帶著，不另外帶。） --}}
+                @foreach (['created_from', 'created_to', 'device_classroom_id', 'device_category_id', 'assigned_to_me', 'acceptable', 'ended_from', 'ended_to'] as $carry)
                     @if (request()->filled($carry))
                         <input type="hidden" name="{{ $carry }}" value="{{ request($carry) }}">
                     @endif

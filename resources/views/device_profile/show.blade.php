@@ -116,6 +116,8 @@
         </div>
     </div>
 
+    {{-- AI 風險評估：AI 預防保養暫時隱藏時（config/features.php 的 ai_maintenance）這張卡片也不顯示。 --}}
+    @if (config('features.ai_maintenance'))
     <div class="card mb-3">
         <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
             <h2 class="tb-section-title">AI 風險評估</h2>
@@ -171,6 +173,7 @@
             </div>
         @endif
     </div>
+    @endif
 
     {{-- 報修與維修紀錄：唯讀顯示彭仕衡模組的資料，只列出目前使用者有權限檢視的報修單。 --}}
     <div class="card mb-3">

@@ -848,3 +848,8 @@ body.tb-body.tb-embedded { background: var(--tb-surface); }
     .tb-body .tb-chart-btn .tb-chart-label { display: none; }
     .tb-body .tb-chart-btn > .bi { margin: 0 !important; font-size: 1.25rem; line-height: 1; }
 }
+
+/* 表格標紅的列（tr.table-danger）轉成手機清單時也標紅（list-onion 加上 onion-item-danger）。 */
+.tb-body .onion-item.onion-item-danger, .tb-body .card > .onion-list > .onion-item.onion-item-danger,
+.tb-body .tb-table-wrap > .onion-list > .onion-item.onion-item-danger { background: var(--tb-danger-bg); }
+.tb-body .onion-item.onion-item-danger:hover, .tb-body .onion-item.onion-item-danger:focus-visible { filter: brightness(.97); }

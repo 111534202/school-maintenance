@@ -112,13 +112,7 @@ class RepairRequestController extends Controller
     {
         $filters = [];
 
-        if ($request->boolean('open')) {
-            $filters[] = ['text' => '只顯示未結案（進行中）的報修單', 'clear' => ['open']];
-        }
-        if ($request->filled('status') && str_contains($request->string('status')->toString(), ',')) {
-            $labels = collect($statuses)->filter(fn (RepairRequestStatus $s) => in_array($s->value, $this->statusList($request), true))->map->label()->implode('、');
-            $filters[] = ['text' => '只顯示狀態為「' . $labels . '」的報修單', 'clear' => ['status']];
-        }
+        // 狀態（好幾個狀態、?open=1 的未結案）直接顯示在篩選列的「狀態」欄（例如「新報修、已派工」），不另外寫灰字說明。
         if ($request->filled('created_from') || $request->filled('created_to')) {
             $from = $request->string('created_from')->toString();
             $to = $request->string('created_to')->toString();
@@ -148,15 +142,32 @@ class RepairRequestController extends Controller
         return $filters;
     }
 
-    /**
-     * 看板的查詢（列表與匯出共用）：只列這位用戶看得到的案件，再套用網址上的搜尋與篩選條件，最新的在前面。
-     */
     /** 沒有任何派工、維修、驗收權限：看板直接顯示「我的報修」（只列自己提出的報修單）。 */
     public static function onlyOwnRepairs(?\App\Models\User $user): bool
     {
         return $user !== null && ! $user->can('repairs.dispatch') && ! $user->can('repairs.process') && ! $user->can('repairs.accept');
     }
 
+    /**
+     * 篩選列「狀態」欄目前要顯示的狀態代碼：網址上的 status（可以是逗號分開的好幾個），
+     * 或 ?open=1（教室、設備主檔的「進行中」數字連過來）＝全部未結案的狀態；都沒有就是 []（全部）。
+     *
+     * @return list<string>
+     */
+    public static function boardStatusFilter(Request $request): array
+    {
+        if ($request->filled('status')) {
+            $valid = array_map(fn (RepairRequestStatus $s) => $s->value, RepairRequestStatus::cases());
+
+            return array_values(array_intersect(array_map('trim', explode(',', $request->string('status')->toString())), $valid));
+        }
+
+        return $request->boolean('open') ? array_values(RepairRequestStatus::openValues()) : [];
+    }
+
+    /**
+     * 看板的查詢（列表與匯出共用）：只列這位用戶看得到的案件，再套用網址上的搜尋與篩選條件，最新的在前面。
+     */
     private function indexQuery(Request $request)
     {
         // 網址上的篩選條件格式不對（例如被亂改成 status[]=x）時，回到上一頁並提示，不要整頁 500。
