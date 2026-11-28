@@ -33,8 +33,6 @@ class NavMenu
             'active' => $isActive ?? request()->routeIs(...$active),
             'show' => $show && Route::has($route),
         ];
-        // 「我的報修」：和「報修」同一頁，只是帶 ?mine=1；兩個選單項目靠這個參數分出誰是目前所在的頁面。
-        $onMyRepairs = request()->routeIs('repairs.index') && request()->boolean('mine');
 
         $menu = [
             ['type' => 'link'] + $link(__('common.nav.dashboard'), 'bi-speedometer2', 'dashboard', ['dashboard']),
@@ -48,9 +46,10 @@ class NavMenu
                 $link(__('common.nav.devices'), 'bi-pc-display', 'devices.index', ['devices.*'], $can('devices.manage')),
             ]],
             ['type' => 'group', 'id' => 'work', 'label' => __('common.nav.repair_section'), 'icon' => 'bi-tools', 'children' => [
-                $link(__('common.nav.repair_requests'), 'bi-tools', 'repairs.index', ['repairs.*', 'repair-logs.*'], true, [], request()->routeIs('repairs.*', 'repair-logs.*') && ! $onMyRepairs),
-                // 我的報修：所有身分都看得到（只列自己提出的報修單）。
-                $link(__('common.nav.my_repairs'), 'bi-person-lines-fill', 'repairs.index', [], true, ['mine' => 1], $onMyRepairs),
+                // 「我的報修」不放選單：有派工、維修、驗收權限的人在看板右上角按「我的報修」（對話框打開）；
+                // 沒有這些權限的人，看板本身就是「我的報修」。
+                // 只剩這一項，選單會把它變成第一層的連結；沒有權限的人看板就是我的報修，名稱也跟著改。
+                $link(\App\Http\Controllers\RepairRequestController::onlyOwnRepairs($user) ? __('common.nav.my_repairs') : __('common.nav.repair_requests'), 'bi-tools', 'repairs.index', ['repairs.*', 'repair-logs.*']),
             ]],
             // 自助知識庫：獨立放在第一層（緊接報修服務），點一下就進去，不用先展開報修服務；所有身分都看得到。
             ['type' => 'link'] + $link(__('common.nav.knowledge_base'), 'bi-book', 'knowledge-base.index', ['knowledge-base.*']),

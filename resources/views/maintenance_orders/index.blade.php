@@ -9,8 +9,6 @@
         <div>
             <h1 class="tb-title">保養工單</h1>
         </div>
-        {{-- 匯出 Excel：匯出目前搜尋與篩選條件下的全部保養工單（不分頁，含保養結果）。 --}}
-        <a class="tb-btn tb-btn-outline" data-excel-preview href="{{ route('maintenance-orders.export', request()->query()) }}"><i class="bi bi-file-earmark-excel" aria-hidden="true"></i>匯出 Excel</a>
     </div>
 
     <div class="tb-card tb-card-pad">
@@ -161,12 +159,19 @@
 
     <div>@include('layouts.pager', ['paginator' => $orders])</div>
     @endif
+
+    {{-- 右下角：匯出 Excel（先開預覽視窗，勾選目前搜尋與篩選條件下要匯出的欄位與工單，含保養結果）。 --}}
+    <div class="tb-bottom-actions">
+        <button type="button" class="tb-btn tb-btn-outline" data-bs-toggle="modal" data-bs-target="#maintenanceOrderExportModal"><i class="bi bi-download" aria-hidden="true"></i><span class="tb-label-long">匯出 Excel</span><span class="tb-label-short">匯出</span></button>
+    </div>
 </div>
 <style>
     /* 「回報結果」與「已回報」一樣寬（四個字），上下對齊；已回報是綠底實心、不能按。 */
     .mo-action { min-width: calc(4em + 1.5rem); text-align: center; }
     .mo-action.disabled { opacity: 1; }
 </style>
-{{-- 匯出 Excel 預覽視窗：先預覽，確認後才下載。 --}}
-@include('exports._excel-preview')
+@include('layouts.partials.export-preview', [
+    'modalId' => 'maintenanceOrderExportModal', 'title' => '匯出保養工單', 'action' => route('maintenance-orders.export'),
+    'columnsClass' => \App\Support\MaintenanceOrderExportColumns::class, 'items' => $exportOrders, 'total' => $orders->total(), 'unit' => '張工單',
+])
 @endsection

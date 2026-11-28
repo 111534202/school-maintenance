@@ -47,8 +47,8 @@ class PartHistoryExportTest extends TestCase
 
         $this->get(route('parts.history.export', [$part, 'excel', 'sections' => ['basic', 'purchases'], 'cols' => ['basic' => [0, 5], 'purchases' => [0, 1, 3]]]))
             ->assertOk()->assertDownload();
-        $this->get(route('parts.history.export', [$part, 'pdf', 'sections' => ['purchases'], 'cols' => ['purchases' => [0, 1]]]))
-            ->assertOk()->assertHeader('content-type', 'application/pdf');
+        // PDF 匯出已拿掉（只保留匯出表格 Excel）。
+        $this->get('/parts/' . $part->id . '/history-export/pdf')->assertNotFound();
 
         $this->get(route('parts.history.export', [$part, 'excel', 'sections' => ['purchases'], 'cols' => []]))->assertSessionHasErrors('cols');
         $this->get(route('parts.history.export', [$part, 'excel']))->assertSessionHasErrors('sections');

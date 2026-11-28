@@ -9,7 +9,8 @@ use App\Models\Device;                                  // 設備資料表的模
 use App\Models\KnowledgeBase;                           // 知識庫文章的模型
 use App\Models\RepairRequest;                           // 報修單資料表的模型
 use App\Models\User;                                    // 用戶資料表的模型
-use App\Support\TableExportResponse;                  // 列表匯出 Excel（先預覽再下載）的共用回應
+use App\Http\Controllers\Concerns\ExportsList;         // 列表「匯出 Excel」共用流程（先預覽、勾選欄位與資料）
+use App\Support\RepairExportColumns;                 // 報修單匯出的欄位
 use App\Http\Requests\AssignRepairRequestRequest;       // 「派工」表單的驗證規則
 use App\Http\Requests\RejectRepairRequestRequest;       // 「驗收退回」表單的驗證規則
 use App\Http\Requests\StoreRepairRequestRequest;        // 「新增報修」表單的驗證規則
@@ -43,6 +44,8 @@ use Illuminate\Support\Facades\Gate;                    // 權限判斷：Gate::
  */
 class RepairRequestController extends Controller
 {
+    use ExportsList;
+
     /**
      * 維修案件看板（依《第 2 週個人工作計畫》第 2 項，第三週補強看板資訊）。
      *
@@ -80,7 +83,10 @@ class RepairRequestController extends Controller
 
         $activeFilters = $this->describeActiveFilters($request, $statuses);
 
-        return view('repairs.index', compact('repairRequests', 'statuses', 'activeCaseCountsByAssignee', 'classrooms', 'filteredDevice', 'activeFilters'));
+        // 右下角「匯出 Excel」預覽視窗：目前搜尋與篩選條件下的報修單（最多列 500 筆）；在對話框打開的「我的報修」不放匯出。
+        $exportRepairs = $request->boolean('modal') ? collect() : $this->exportQuery($request)->limit(500)->get();
+
+        return view('repairs.index', compact('repairRequests', 'statuses', 'activeCaseCountsByAssignee', 'classrooms', 'filteredDevice', 'activeFilters', 'exportRepairs'));
     }
 
     /**
@@ -145,6 +151,12 @@ class RepairRequestController extends Controller
     /**
      * 看板的查詢（列表與匯出共用）：只列這位用戶看得到的案件，再套用網址上的搜尋與篩選條件，最新的在前面。
      */
+    /** 沒有任何派工、維修、驗收權限：看板直接顯示「我的報修」（只列自己提出的報修單）。 */
+    public static function onlyOwnRepairs(?\App\Models\User $user): bool
+    {
+        return $user !== null && ! $user->can('repairs.dispatch') && ! $user->can('repairs.process') && ! $user->can('repairs.accept');
+    }
+
     private function indexQuery(Request $request)
     {
         // 網址上的篩選條件格式不對（例如被亂改成 status[]=x）時，回到上一頁並提示，不要整頁 500。
@@ -195,7 +207,8 @@ class RepairRequestController extends Controller
                 });
             })
             // 我的報修：?mine=1 只看「我提出的」報修單（選單的「我的報修」連過來）；所有身分都能用，管理員與主管也能只看自己提的。
-            ->when($request->boolean('mine'), fn ($query) => $query->where('requester_id', $request->user()->id))
+            // 沒有派工、維修、驗收權限的人（onlyOwnRepairs）：看板一律只列自己提出的報修單。
+            ->when($request->boolean('mine') || self::onlyOwnRepairs($request->user()), fn ($query) => $query->where('requester_id', $request->user()->id))
             // 狀態篩選：有帶 ?status= 才套用；可以用逗號帶多個（?status=pending,assigned，主控台「待修數」卡片用）。
             ->when($request->filled('status'), fn ($query) => $query->whereIn('status', $this->statusList($request)))
             // 只看未結案（進行中）：?open=1，教室主檔、設備主檔、主控台的「進行中」數字連過來，數字和列表才會一致。
@@ -230,33 +243,18 @@ class RepairRequestController extends Controller
     }
 
     /**
-     * 匯出 Excel（GET /repairs/export）：匯出「目前搜尋與篩選條件」下的全部報修單（不分頁），
-     * 和看板一樣只含這位用戶看得到的案件；寫一筆操作紀錄。
+     * 匯出 Excel（GET /repairs/export）：匯出「目前搜尋與篩選條件」下的報修單（不分頁），
+     * 和看板一樣只含這位用戶看得到的案件；預覽視窗會帶 columns[] 與 ids[]，流程見 ExportsList（會寫一筆操作紀錄）。
      */
     public function export(Request $request)
     {
-        $impact = ['low' => '輕微', 'medium' => '中等', 'high' => '嚴重'];
-        $rows = $this->indexQuery($request)->with(['requester', 'device.category'])->get()->map(fn (RepairRequest $r) => [
-            $r->id,
-            $r->title,
-            $r->status->label(),
-            $impact[$r->impact_level] ?? $r->impact_level,
-            $r->is_class_affected ? '是' : '否',
-            $r->device?->device_code,
-            $r->device ? trim(($r->device->category?->name ?? '') . ' ' . $r->device->brand . ' ' . $r->device->model) : null,
-            $r->device_note,
-            $r->locationLabel(),
-            $r->requester?->name,
-            $r->assignedTechnician?->name,
-            $r->scheduled_at?->format('Y-m-d H:i'),
-            $r->created_at?->format('Y-m-d H:i'),
-            $r->description,
-        ])->all();
+        return $this->exportList($request, $this->exportQuery($request), RepairExportColumns::class, '報修單', '報修單-', '報修單');
+    }
 
-        $file = '報修單-' . now()->format('Ymd-His') . '.xlsx';
-
-        // 先預覽（?preview=1），確認後才下載並寫入操作紀錄。
-        return TableExportResponse::respond($request, '報修單', ['編號', '報修標題', '狀態', '影響程度', '影響上課', '設備編號', '設備（類別 品牌 型號）', '設備位置／描述', '設備地點', '報修人', '維修人員', '預計處理時間', '送出時間', '故障描述'], $rows, $file, '報修單');
+    /** 匯出與預覽共用的查詢：看板的查詢再加上匯出要用到的關聯。 */
+    private function exportQuery(Request $request)
+    {
+        return $this->indexQuery($request)->with(['requester', 'device.category', 'assignedTechnician']);
     }
 
     /**

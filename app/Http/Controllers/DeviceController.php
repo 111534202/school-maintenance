@@ -4,7 +4,8 @@
 namespace App\Http\Controllers;
 
 use App\Enums\RepairRequestStatus;                // 報修單狀態列舉（算「進行中的報修單」時要排除已結案）
-use App\Support\TableExportResponse;               // 列表匯出 Excel（先預覽再下載）的共用回應
+use App\Http\Controllers\Concerns\ExportsList;      // 列表「匯出 Excel」共用流程（先預覽、勾選欄位與資料）
+use App\Support\DeviceExportColumns;             // 設備清單匯出的欄位
 use App\Models\Classroom;                         // 教室資料表的模型
 use App\Models\Device;                            // 設備資料表的模型
 use App\Models\DeviceCategory;                    // 設備類別資料表的模型
@@ -28,6 +29,8 @@ use SimpleSoftwareIO\QrCode\Facades\QrCode;       // 產生 QR Code 圖片的套
  */
 class DeviceController extends Controller
 {
+    use ExportsList;
+
     /** QR 貼紙一次最多印幾張（A4 每頁 24 張，10 頁）。 */
     private const QR_SHEET_LIMIT = 240;
 
@@ -60,7 +63,10 @@ class DeviceController extends Controller
         $categories = DeviceCategory::orderBy('name')->get();
 
         $chart = \App\Services\MasterCharts::deviceStatus();   // 頁首「統計圖表」按鈕的圖表資料
-        return view('devices.index', compact('devices', 'classrooms', 'categories', 'chart'));
+        // 右下角「匯出 Excel」預覽視窗：目前篩選條件下的設備（最多列 500 筆）。
+        $exportDevices = $this->exportQuery($request)->limit(500)->get();
+
+        return view('devices.index', compact('devices', 'classrooms', 'categories', 'chart', 'exportDevices'));
     }
 
     /**
@@ -224,24 +230,20 @@ class DeviceController extends Controller
 
     /**
      * 匯出設備清單（GET /devices/export）：依目前的篩選條件輸出 Excel，單次最多 5000 筆，並寫入操作紀錄。
+     * 預覽視窗會帶 columns[]（勾選的欄位）與 ids[]（勾選的設備）；流程見 ExportsList。
      */
     public function export(Request $request)
     {
-        // 和列表一致：已停用的設備也一起匯出。
+        return $this->exportList($request, $this->exportQuery($request), DeviceExportColumns::class, '設備清單', '設備清單-', '設備', 5000);
+    }
+
+    /** 匯出與預覽共用的查詢：和列表一樣的篩選條件（已停用的設備也包含），依設備編號排序。 */
+    private function exportQuery(Request $request)
+    {
         $query = Device::withTrashed()->with(['category', 'classroom'])->orderBy('device_code');
         $this->applyFilters($query, $request);
 
-        $rows = $query->limit(5000)->get()->map(fn (Device $device) => [
-            $device->device_code, $device->asset_code, $device->category?->name, $device->brand, $device->model, $device->serial_number,
-            $device->classroom?->classroom_code, $device->classroom?->name,
-            Device::statusLabel($device->status), $device->is_core ? '是' : '否',
-            $device->warranty_end_date?->format('Y-m-d'), $device->created_at?->format('Y-m-d H:i'),
-        ])->all();
-
-        $file = '設備清單-' . now()->format('Ymd-His') . '.xlsx';
-
-        // 先預覽（?preview=1），確認後才下載並寫入操作紀錄。
-        return TableExportResponse::respond($request, '設備', ['設備編號', '資產編號', '類別', '品牌', '型號', '序號', '教室代碼', '教室', '狀態', '核心設備', '保固到期日', '建立時間'], $rows, $file, '設備清單');
+        return $query;
     }
 
     /**

@@ -9,7 +9,6 @@
 @section('content')
     <div class="page-header mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
         <h1 class="tb-title mb-0">{{ __('audit.index_title') }}</h1>
-        <a class="tb-btn tb-btn-outline" data-excel-preview href="{{ route('audit-logs.export', request()->query()) }}"><i class="bi bi-file-earmark-excel" aria-hidden="true"></i>{{ __('common.export_excel') }}</a>
     </div>
 
     {{-- 篩選列：直接放在頁面上（data-no-onion：不收進右邊滑出的篩選面板），寬度不夠時自動換行。 --}}
@@ -134,6 +133,11 @@
     {{-- 分頁（每頁 30 筆）：全站共用 layouts/pager。 --}}
     <div class="mt-3">@include('layouts.pager', ['paginator' => $logs])</div>
 
+    {{-- 右下角：匯出 Excel（先開預覽視窗，勾選目前篩選條件下要匯出的欄位與紀錄）。 --}}
+    <div class="tb-bottom-actions">
+        <button type="button" class="tb-btn tb-btn-outline" data-bs-toggle="modal" data-bs-target="#auditLogExportModal"><i class="bi bi-download" aria-hidden="true"></i><span class="tb-label-long">匯出 Excel</span><span class="tb-label-short">匯出</span></button>
+    </div>
+
     <style>
         /* 篩選列放在頁面上：欄位平均分配寬度，放不下就換行（不再左右捲動）。 */
         .audit-filter.filter-bar { flex-wrap: wrap; overflow: visible; padding-bottom: 0; margin-bottom: 0; }
@@ -142,6 +146,8 @@
         .audit-filter.filter-bar > div:not(.d-inline-flex) .form-select { width: 100% !important; }
         .audit-filter.filter-bar > .d-inline-flex { flex: 0 0 auto; align-self: flex-end; }
     </style>
-{{-- 匯出 Excel 預覽視窗：先預覽，確認後才下載。 --}}
-@include('exports._excel-preview')
+@include('layouts.partials.export-preview', [
+    'modalId' => 'auditLogExportModal', 'title' => '匯出操作紀錄', 'action' => route('audit-logs.export'),
+    'columnsClass' => \App\Support\AuditLogExportColumns::class, 'items' => $exportLogs, 'total' => $logs->total(), 'unit' => '筆紀錄',
+])
 @endsection

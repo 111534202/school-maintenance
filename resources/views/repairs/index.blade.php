@@ -4,17 +4,26 @@
 {{-- 套用主版面。 --}}
 @extends('layouts.app')
 
-@section('title', __('repair_requests.board_title'))
+@section('title', \App\Http\Controllers\RepairRequestController::onlyOwnRepairs(auth()->user()) ? __('common.nav.my_repairs') : __('repair_requests.board_title'))
 
 @section('content')
 <div class="tb">
+    @php
+        // 在對話框裡打開「我的報修」（?mine=1&modal=1）時：標題已經在對話框上方，頁首、篩選列與右下角匯出都不顯示，只列自己的報修單。
+        $inModal = request()->boolean('modal');
+        // 沒有派工、維修、驗收權限的人：看板就是「我的報修」（標題改成我的報修，不放「我的報修」按鈕與「範圍」篩選）。
+        $onlyOwn = \App\Http\Controllers\RepairRequestController::onlyOwnRepairs(auth()->user());
+    @endphp
+    @unless ($inModal)
     <div class="tb-header">
         <div>
-            <h1 class="tb-title">{{ __('repair_requests.board_title') }}</h1>
+            <h1 class="tb-title">{{ $onlyOwn ? __('common.nav.my_repairs') : __('repair_requests.board_title') }}</h1>
         </div>
         <div class="d-flex flex-wrap gap-2 justify-content-end">
-            {{-- 匯出 Excel：匯出目前搜尋與篩選條件下的全部報修單（不分頁；只含你看得到的案件）。 --}}
-            <a class="tb-btn tb-btn-outline" data-excel-preview href="{{ route('repairs.export', request()->query()) }}"><i class="bi bi-file-earmark-excel" aria-hidden="true"></i>匯出 Excel</a>
+            {{-- 我的報修：像空間申請的「我的申請」，在畫面中的對話框打開自己提出的報修單（表格／清單自動切換）。 --}}
+            @unless ($onlyOwn)
+                <a href="{{ route('repairs.index', ['mine' => 1]) }}" class="tb-btn tb-btn-outline" data-modal-frame data-modal-table data-modal-title="{{ __('common.nav.my_repairs') }}"><i class="bi bi-person-lines-fill" aria-hidden="true"></i>{{ __('common.nav.my_repairs') }}</a>
+            @endunless
         {{-- 有「提出報修」權限才顯示「新增報修」按鈕。 --}}
         @can('repairs.create')
             <a class="tb-btn tb-btn-primary" href="{{ route('repairs.create') }}" data-modal-frame data-modal-title="{{ __('repair_requests.add_request') }}" data-modal-size="xl">
@@ -70,6 +79,7 @@
                     <input type="text" id="assignee" name="assignee" class="form-control form-control-sm" style="width: 11rem;"
                         value="{{ request('assignee') }}" placeholder="{{ __('repair_requests.filter.assignee_placeholder') }}">
                 </div>
+                @unless ($onlyOwn)
                 <div>
                     <label for="mine" class="form-label small mb-1">範圍</label>
                     <select id="mine" name="mine" class="form-select form-select-sm" style="width: 9rem;">
@@ -77,6 +87,7 @@
                         <option value="1" @selected(request()->boolean('mine'))>我的報修</option>
                     </select>
                 </div>
+                @endunless
                 {{-- 從設備主檔連過來時網址帶有 device_id；按「篩選」時要一併帶著，才不會篩一次就跑掉。 --}}
                 @if (request('device_id'))
                     <input type="hidden" name="device_id" value="{{ request('device_id') }}">
@@ -96,6 +107,7 @@
             </form>
         </div>
     </div>
+    @endunless
 
     {{-- 進階篩選的說明：目前「只看什麼」一行一項，附清除連結（未結案、狀態、新增日期、設備所在教室、設備類別、指派給我）。 --}}
     @foreach ($activeFilters as $activeFilter)
@@ -209,7 +221,18 @@
             @include('layouts.pager', ['paginator' => $repairRequests])
         </div>
     @endif
+
+    {{-- 右下角：匯出 Excel（先開預覽視窗，勾選目前搜尋與篩選條件下要匯出的欄位與報修單；只含你看得到的案件）。 --}}
+    @unless ($inModal)
+    <div class="tb-bottom-actions">
+        <button type="button" class="tb-btn tb-btn-outline" data-bs-toggle="modal" data-bs-target="#repairExportModal"><i class="bi bi-download" aria-hidden="true"></i><span class="tb-label-long">匯出 Excel</span><span class="tb-label-short">匯出</span></button>
+    </div>
+    @endunless
 </div>
-{{-- 匯出 Excel 預覽視窗：先預覽，確認後才下載。 --}}
-@include('exports._excel-preview')
+@unless ($inModal)
+    @include('layouts.partials.export-preview', [
+        'modalId' => 'repairExportModal', 'title' => '匯出報修單', 'action' => route('repairs.export'),
+        'columnsClass' => \App\Support\RepairExportColumns::class, 'items' => $exportRepairs, 'total' => $repairRequests->total(), 'unit' => '張報修單',
+    ])
+@endunless
 @endsection
