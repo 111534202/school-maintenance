@@ -142,6 +142,8 @@ class DeviceImporter extends BulkImporter
                 continue;
             }
             // 做法和手動「停用設備」相同：狀態改停用、軟刪除（資料保留）。
+            // 但這是匯錯的資料、教室裡本來就沒有這台，所以先拿掉核心旗標，教室才不會因此一直暫停預約。
+            DeviceStatusService::setCore($device, false);
             DeviceStatusService::updateStatus($device, 'disabled', '批次匯入復原');
             $classrooms[$device->classroom_id] = $device->classroom;
             $device->delete();

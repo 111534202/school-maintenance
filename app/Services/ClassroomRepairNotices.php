@@ -58,7 +58,8 @@ class ClassroomRepairNotices
         }
 
         // 2. 沒有未結案報修單、但設備本身是維修中；或核心設備停用／淘汰。
-        $devices = Device::query()
+        // withTrashed：停用中的核心設備是軟刪除的，也要列出來，使用者才知道教室為什麼暫停預約。
+        $devices = Device::withTrashed()
             ->whereIn('classroom_id', $ids)
             ->whereIn('status', DeviceStatusService::PROBLEM_STATUSES)
             ->where(fn ($q) => $q->where('status', 'repairing')->orWhere('is_core', true))

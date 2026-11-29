@@ -85,7 +85,7 @@
                     @forelse ($classrooms as $classroom)
                         {{-- 有異常設備的教室整列用淡紅色標示，一眼就能看出是哪間教室。 --}}
                         {{-- 點這一列的任何地方都會在畫面中的對話框打開編輯頁（data-modal-frame-href，行為在共用版型）。 --}}
-                        <tr class="{{ $classroom->abnormal_devices_count > 0 ? 'table-danger' : '' }}" data-modal-frame-href="{{ route('classrooms.edit', $classroom) }}" data-modal-title="修改教室" data-modal-size="lg" tabindex="0" role="link">
+                        <tr class="{{ $classroom->abnormal_devices_count > 0 || $classroom->reservation_status === 'abnormal' ? 'table-danger' : '' }}" data-modal-frame-href="{{ route('classrooms.edit', $classroom) }}" data-modal-title="修改教室" data-modal-size="lg" tabindex="0" role="link">
                             <td>{{ $classroom->classroom_code }}</td>
                             <td>{{ $classroom->name }}</td>
                             <td>{{ $classroom->department->name ?? __('classrooms.no_value') }}</td>
@@ -107,6 +107,10 @@
                                     @endif
                                 @else
                                     <span class="text-muted">0</span>
+                                    {{-- 核心設備被停用：清單上不算這台，但教室仍暫停預約。 --}}
+                                    @if ($classroom->reservation_status === 'abnormal')
+                                        <span class="badge tb-pill tb-pill-muted" title="{{ __('classrooms.links.core_abnormal_hint') }}">{{ __('classrooms.core_abnormal') }}</span>
+                                    @endif
                                 @endif
                             </td>
                             {{-- 進行中的報修單數（不含已結案）：大於 0 顯示藍色徽章，點了跳到報修看板，只看這間教室設備的報修單。 --}}

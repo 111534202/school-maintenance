@@ -120,6 +120,7 @@ return [
         'created' => 'Device added.',
         'updated' => 'Device updated.',
         'disabled' => 'Device disabled. (To find it again: filter the device list by status "Disabled" and press "Restore".)',
+        'disabled_core' => 'Device disabled. It is a core device, so classroom ":classroom" is closed for reservations. (To reopen: filter the device list by status "Disabled" and press "Restore"; if it was replaced, restore it, untick "Core device", then disable it again.)',
         'restored' => 'Device restored.',
         'not_disabled' => 'This device is not disabled; nothing to restore.',
     ],

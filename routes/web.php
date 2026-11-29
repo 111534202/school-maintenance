@@ -110,7 +110,7 @@ Route::middleware(['auth', 'active', 'password.fresh'])->group(function () {
 
     // 設定新密碼：用臨時密碼登入後只能來這裡（password.fresh 中介層）；平常登入的人也能自己改。
     Route::get('/password/change', [PasswordRecoveryController::class, 'showChangeForm'])->name('password.change');
-    Route::post('/password/change', [PasswordRecoveryController::class, 'change'])->name('password.update');
+    Route::post('/password/change', [PasswordRecoveryController::class, 'change'])->middleware('throttle:10,1,password-change')->name('password.update');   // 限制猜目前密碼的次數
 
     // 主控台（登入後的首頁）：所有登入者都能看，卡片與圖表依權限顯示不同內容。
     Route::get('/dashboard', DashboardController::class)->name('dashboard');

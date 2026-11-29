@@ -138,7 +138,7 @@ class ReservationRepairNoticeTest extends TestCase
             'date' => now()->addDays(3)->toDateString(),
         ]))->assertOk();
         $this->post(route('reservations.store'), $this->payload($this->classroom) + ['start_time' => '13:00', 'end_time' => '14:00'])
-            ->assertSessionHas('error', '這間教室的核心設備正在維修，目前暫停預約，無法送出申請。');
+            ->assertSessionHas('error', '這間教室的核心設備停用或維修中，目前暫停預約，無法送出申請。');
         $this->assertDatabaseCount('classroom_reservations', 1);
     }
 

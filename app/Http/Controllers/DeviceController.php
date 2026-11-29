@@ -200,7 +200,12 @@ class DeviceController extends Controller
         $device->delete();
         DeviceStatusService::syncClassroom($classroom);
 
-        return $this->backToList('devices.index')->with('success', __('devices.flash.disabled'));
+        // 停用核心設備會讓教室暫停預約，當下就講清楚，並告訴使用者怎麼恢復。
+        $message = $device->is_core && $classroom
+            ? __('devices.flash.disabled_core', ['classroom' => $classroom->name])
+            : __('devices.flash.disabled');
+
+        return $this->backToList('devices.index')->with('success', $message);
     }
 
     /**

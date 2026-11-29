@@ -499,7 +499,7 @@ class ClassroomReservationController extends Controller
         if ($result['type'] === 'suspended') {
             return back()
                 ->withInput()
-                ->with('error', '這間教室的核心設備正在維修，目前暫停預約，無法送出申請。');
+                ->with('error', '這間教室的核心設備停用或維修中，目前暫停預約，無法送出申請。');
         }
 
         if ($result['type'] === 'conflict') {
@@ -587,7 +587,7 @@ class ClassroomReservationController extends Controller
             'already_reviewed' => $redirect->with('error', '這筆預約已經審核過，無法重複操作。'),
             'incomplete' => back()->with('error', '請替每一節選擇同意或拒絕。'),
             'is_all_or_nothing' => back()->with('error', '申請人選了「其中一節無法借用就整筆不要」，只能全部同意或全部拒絕。'),
-            'unavailable' => $redirect->with('error', '教室目前已停用，或核心設備正在維修而暫停預約，無法同意此預約（仍可拒絕）。'),
+            'unavailable' => $redirect->with('error', '教室目前已停用，或核心設備停用或維修中而暫停預約，無法同意此預約（仍可拒絕）。'),
             'conflict' => ($result['whole_rejected'] ?? false)
                 ? $redirect->with('error', '下列節次已核准給其他申請；這筆申請選了整筆，已自動整筆拒絕：' . implode('、', $result['slots']))
                 : back()->with('error', '下列節次已核准給其他申請，不能同意，請改成拒絕：' . implode('、', $result['slots'])),

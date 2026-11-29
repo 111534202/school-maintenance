@@ -91,7 +91,9 @@ class DeviceStatusService
         }
 
         // 問資料庫：這間教室裡，有沒有「核心設備」處於故障／淘汰／停用狀態？
+        // withTrashed：「停用」按鈕會把設備軟刪除，不算進來的話，停用核心設備後教室反而變回可以預約。
         $hasProblem = $classroom->devices()
+            ->withTrashed()
             ->where('is_core', true)
             ->whereIn('status', self::PROBLEM_STATUSES)
             ->exists();

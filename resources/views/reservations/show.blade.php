@@ -93,7 +93,7 @@
                 </ul>
             @endif
             @if ($classroomSuspended)
-                <div class="mt-1">核心設備正在維修，這間教室目前暫停預約，無法核准（仍可拒絕）。</div>
+                <div class="mt-1">核心設備停用或維修中，這間教室目前暫停預約，無法核准（仍可拒絕）。</div>
             @endif
         </div>
     @endif

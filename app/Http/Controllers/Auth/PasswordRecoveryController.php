@@ -99,13 +99,19 @@ class PasswordRecoveryController extends Controller
     {
         $user = $request->user();
 
-        $validated = $request->validate([
+        // 平常自己改密碼要先輸入目前密碼：否則沒鎖的電腦誰都能改掉密碼、把本人鎖在外面。
+        // 被要求改密碼的人（用臨時密碼或初始密碼登入）不用：忘記密碼的人本來就不知道舊密碼。
+        $currentRules = $user->is_password_change_required ? [] : ['current_password' => ['required', 'current_password']];
+
+        $validated = $request->validate($currentRules + [
             'password' => ['required', Password::min(8), 'confirmed', function (string $attribute, mixed $value, \Closure $fail) use ($user) {
                 if (Hash::check((string) $value, $user->password)) {
                     $fail('新密碼不能和目前的密碼相同。');
                 }
             }],
         ], [
+            'current_password.required' => '請輸入目前的密碼。',
+            'current_password.current_password' => '目前的密碼不正確。',
             'password.required' => '請輸入新密碼。',
             'password.confirmed' => '兩次輸入的新密碼不一樣。',
         ]);
