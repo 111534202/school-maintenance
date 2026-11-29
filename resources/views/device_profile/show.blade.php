@@ -232,7 +232,19 @@
                             </div>
                             <div>故障原因：{{ $log->cause ?? '—' }}</div>
                             <div>處置方式：{{ $log->resolution ?? '—' }}</div>
-                            <div>使用備品：{{ $log->parts_used_note ?: '—' }}</div>
+                            @php
+                                // 先列「零件使用明細」選的零件（扣料跨兩批進貨會存成兩列，同一種零件合併計算），再附上手打的備註。
+                                $usedParts = $log->partUsages
+                                    ->groupBy('part_id')
+                                    ->map(fn ($rows) => $rows->first()->part
+                                        ? $rows->first()->part->name.' × '.$rows->first()->part->withUnit($rows->sum('quantity'))
+                                        : '零件資料不存在 × '.$rows->sum('quantity'))
+                                    ->implode('、');
+                                $partsText = $usedParts !== '' && $log->parts_used_note
+                                    ? $usedParts.'（備註：'.$log->parts_used_note.'）'
+                                    : ($usedParts ?: ($log->parts_used_note ?: '—'));
+                            @endphp
+                            <div>使用備品：{{ $partsText }}</div>
                             @if ($log->attachments->isNotEmpty())
                                 <div>附件：{{ $log->attachments->count() }} 個（見下方「附件」）</div>
                             @endif

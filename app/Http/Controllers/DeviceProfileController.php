@@ -20,7 +20,7 @@ use Illuminate\Http\Request;
  *   - 報修、維修紀錄、附件：彭仕衡主責的模組（已併入），唯讀查詢他的 RepairRequest / RepairLog / Attachment，
  *     並沿用他的歸屬權限規則（RepairRequest::visibleTo）：使用者只看得到自己有權限檢視的報修單，
  *     設備履歷不會變成繞過報修單權限的後門。不另外建表、不複製資料。
- *   - 備品耗用成本：劉家芸主責的模組尚未併入，先以維修紀錄上的「使用備品說明」文字呈現，成本欄位待她的介面確認。
+ *   - 使用備品：列出各筆維修紀錄的零件使用明細（名稱與數量）及手打備註；金額不在這一頁顯示。
  *   - AI 預測（第 4 週）：即時呼叫 PredictionServiceInterface 取得風險分數與評分明細，並列出預防保養候選。
  */
 class DeviceProfileController extends Controller
@@ -84,7 +84,7 @@ class DeviceProfileController extends Controller
         // visibleTo：只撈「這位使用者有權限檢視」的報修單（規則見 RepairRequestPolicy），其餘只顯示被隱藏的筆數。
         $repairRequests = RepairRequest::visibleOnBoard($request->user())   // 待驗收／已結案只給跟案件有關的人看，和看板一致
             ->where('device_id', $device->id)
-            ->with(['repairLogs.attachments', 'attachments', 'requester', 'assignedTechnician'])
+            ->with(['repairLogs.attachments', 'repairLogs.partUsages.part', 'attachments', 'requester', 'assignedTechnician'])
             ->orderByDesc('id')
             ->get();
 

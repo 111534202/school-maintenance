@@ -5,6 +5,7 @@ namespace Tests\Feature\Maintenance;
 use App\Models\Device;
 use App\Models\MaintenanceOrder;
 use App\Models\MaintenanceResult;
+use App\Models\Part;
 use App\Models\RepairLog;
 use App\Models\RepairRequest;
 use App\Services\AI\PreventiveCandidateService;
@@ -164,6 +165,32 @@ class DeviceProfileTest extends TestCase
         $this->assertStringContainsString('維修工時合計 3.00 小時', $htmlB);
         $this->assertStringContainsString('附件（1）', $htmlB);
         $this->assertStringNotContainsString('風扇異音報修', $htmlB);
+    }
+
+    // 「使用備品」要列出零件使用明細選的零件，不能只看手打的備註；扣料跨兩批進貨的兩列要合併。
+    public function test_profile_lists_the_parts_picked_in_each_repair_log(): void
+    {
+        $this->actingAs($this->makeUser('admin'));
+        $device = $this->makeDevice('T-REP-PART');
+        $part = Part::create(['name' => '測試 HDMI 線', 'unit' => '條', 'unit_price' => 150, 'current_stock' => 10, 'safety_stock' => 1]);
+
+        $repair = $this->repairWithLog($device, '投影無畫面', 'completed', [
+            ['parts_used_note' => null],
+            ['parts_used_note' => '順便整理線路'],
+            ['parts_used_note' => null],
+        ]);
+        [$first, $second] = $repair->repairLogs()->orderBy('id')->get()->all();
+        $first->partUsages()->create(['part_id' => $part->id, 'quantity' => 1, 'unit_price' => 150]);
+        $first->partUsages()->create(['part_id' => $part->id, 'quantity' => 2, 'unit_price' => 180]);
+        $second->partUsages()->create(['part_id' => $part->id, 'quantity' => 1, 'unit_price' => 180]);
+
+        $this->get(route('device-profile.show', $device))
+            ->assertOk()
+            ->assertSee('使用備品：測試 HDMI 線 × 3 條</div>', false)
+            ->assertSee('使用備品：測試 HDMI 線 × 1 條（備註：順便整理線路）')
+            ->assertSee('使用備品：—')
+            ->assertDontSee('NT$ 150')   // 這一頁不顯示單價（版面裡的指令碼本身含有 NT$ 字樣，所以比對實際金額）
+            ->assertDontSee('NT$ 180');
     }
 
     public function test_profile_only_shows_repair_requests_the_viewer_may_see(): void
