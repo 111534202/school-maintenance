@@ -20,35 +20,28 @@
         @endcan
     </div>
 
-    {{-- 搜尋：關鍵字比對標題、分類、故障現象與排除步驟；也可以只看某一個分類。 --}}
+    {{-- 搜尋：跟空間申請一樣只有一個輸入框，輸入任何一段文字（標題、分類、故障現象、排除步驟）都找得到；
+         搜尋框和按鈕不論寬窄都在同一行。（網址上的 ?category= 仍然有效，例如別頁連過來只看某一類。） --}}
     @php
         $searching = $keyword !== '' || $category !== '';
     @endphp
-    <div class="tb-card tb-card-pad">
-        <div>
-            {{-- 搜尋列：用全站共用的 filter-bar，洋蔥式會收成「篩選條件」摘要列，點開從右邊滑出（見 layouts/partials/filter-onion）。 --}}
-            <form method="GET" action="{{ route('knowledge-base.index') }}" class="filter-bar tb-form-row tb-filter" data-no-onion role="search">
-                <div>
-                    <label for="kb-keyword" class="form-label small mb-1">{{ __('knowledge_base.search.keyword') }}</label>
-                    <input type="search" id="kb-keyword" name="keyword" class="form-control form-control-sm" style="width: 18rem;" value="{{ $keyword }}"
-                        placeholder="{{ __('knowledge_base.search.placeholder') }}">
-                </div>
-                <div>
-                    <label for="kb-category" class="form-label small mb-1">{{ __('knowledge_base.search.category') }}</label>
-                    <select id="kb-category" name="category" class="form-select form-select-sm" style="width: 10rem;">
-                        <option value="">{{ __('knowledge_base.search.all_categories') }}</option>
-                        @foreach ($categories as $option)
-                            <option value="{{ $option }}" @selected($category === $option)>{{ $option }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                @include('layouts.partials.filter-actions', ['reset' => route('knowledge-base.index'), 'active' => $searching])
-            </form>
-            @if ($searching)
-                <div class="small text-muted mt-2">{{ __('knowledge_base.search.result_count', ['count' => $knowledgeBaseEntries->total()]) }}</div>
-            @endif
+    <form method="GET" action="{{ route('knowledge-base.index') }}" class="tb-form-row tb-form-row-nowrap" role="search">
+        @if ($category !== '')
+            <input type="hidden" name="category" value="{{ $category }}">
+        @endif
+        <label for="kb-keyword" class="visually-hidden">搜尋（標題／分類／故障現象／排除步驟）</label>
+        <input type="text" id="kb-keyword" name="keyword" class="tb-input tb-input-pill" style="flex: 1 1 0; min-width: 0"
+            value="{{ $keyword }}" placeholder="搜尋標題、分類、故障現象或排除步驟，例如 投影機、沒有畫面、網路">
+        <button type="submit" class="tb-btn tb-btn-dark">搜尋</button>
+        @if ($searching)
+            <a href="{{ route('knowledge-base.index') }}" class="tb-btn tb-btn-outline">清除</a>
+        @endif
+    </form>
+    @if ($searching)
+        <div class="small text-muted">
+            @if ($category !== '')分類：{{ $category }}・@endif{{ __('knowledge_base.search.result_count', ['count' => $knowledgeBaseEntries->total()]) }}
         </div>
-    </div>
+    @endif
 
     {{-- 沒有任何文章時顯示提示；否則顯示表格。 --}}
     @if ($knowledgeBaseEntries->isEmpty())

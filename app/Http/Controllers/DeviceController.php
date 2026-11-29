@@ -65,8 +65,11 @@ class DeviceController extends Controller
         $chart = \App\Services\MasterCharts::deviceStatus();   // 頁首「統計圖表」按鈕的圖表資料
         // 右下角「匯出 Excel」預覽視窗：目前篩選條件下的設備（最多列 500 筆）。
         $exportDevices = $this->exportQuery($request)->limit(500)->get();
+        // 右下角「列印 QR 貼紙」預覽視窗：同樣的篩選條件，但已停用、已淘汰的設備不印（最多 QR_SHEET_LIMIT 台）。
+        $qrDevices = $exportDevices->reject(fn (Device $device) => $device->trashed() || $device->status === 'retired')->take(self::QR_SHEET_LIMIT)->values();
+        $qrLimit = self::QR_SHEET_LIMIT;
 
-        return view('devices.index', compact('devices', 'classrooms', 'categories', 'chart', 'exportDevices'));
+        return view('devices.index', compact('devices', 'classrooms', 'categories', 'chart', 'exportDevices', 'qrDevices', 'qrLimit'));
     }
 
     /**
@@ -255,6 +258,11 @@ class DeviceController extends Controller
     {
         $query = Device::with(['category', 'classroom'])->orderBy('device_code');
         $this->applyFilters($query, $request);
+        // 從「列印 QR 貼紙」預覽視窗勾選的設備（ids[]）：只印勾選的；沒帶就印目前篩選條件下的全部（最多 QR_SHEET_LIMIT 張）。
+        $request->validate(['ids' => ['nullable', 'array'], 'ids.*' => ['integer']]);
+        if ($request->filled('ids')) {
+            $query->whereIn('devices.id', $request->input('ids'));
+        }
 
         // 已淘汰的設備不再使用，不印 QR 貼紙（記下排除了幾台，畫面上會說明）。
         $excludedRetired = (clone $query)->where('status', 'retired')->count();

@@ -226,16 +226,16 @@ body.tb-body {
 .tb-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 
 /* ---- 按鈕（膠囊形） ---- */
-.tb .tb-btn {
+.tb .tb-btn, .tb-bottom-actions .tb-btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     min-height: 46px; padding: 0 22px; border-radius: 999px;
     font-size: 1rem; font-weight: 500; text-decoration: none; cursor: pointer;
     border: 1px solid transparent; line-height: 1.2; white-space: nowrap;
 }
-.tb .tb-btn-primary { background: var(--tb-accent); color: #FFFFFF; }
-.tb .tb-btn-primary:hover { background: var(--tb-accent-dark); color: #FFFFFF; }
-.tb .tb-btn-outline { background: var(--tb-surface); color: var(--tb-text); border-color: #CFC7B8; }
-.tb .tb-btn-outline:hover { background: var(--tb-accent-faint); color: var(--tb-text); }
+.tb .tb-btn-primary, .tb-bottom-actions .tb-btn-primary { background: var(--tb-accent); color: #FFFFFF; }
+.tb .tb-btn-primary:hover, .tb-bottom-actions .tb-btn-primary:hover { background: var(--tb-accent-dark); color: #FFFFFF; }
+.tb .tb-btn-outline, .tb-bottom-actions .tb-btn-outline { background: var(--tb-surface); color: var(--tb-text); border-color: #CFC7B8; }
+.tb .tb-btn-outline:hover, .tb-bottom-actions .tb-btn-outline:hover { background: var(--tb-accent-faint); color: var(--tb-text); }
 .tb .tb-btn-dark { background: var(--tb-text); color: #FFFFFF; }
 .tb .tb-btn-dark:hover { background: #000000; color: #FFFFFF; }
 .tb .tb-btn-danger-outline { background: var(--tb-surface); color: var(--tb-danger); border-color: var(--tb-danger); }

@@ -72,10 +72,33 @@ class DeviceQrSheetTest extends TestCase
         $this->assertSame(240, substr_count($response->getContent(), '<div class="label">'));
     }
 
-    public function test_device_list_has_the_print_button_carrying_current_filters(): void
+    // 列印 QR 貼紙：右下角先開預覽視窗（不選欄位），帶著目前的篩選條件；只列可以印的設備（已停用、已淘汰的不列）。
+    public function test_device_list_opens_a_qr_preview_carrying_current_filters(): void
     {
         $this->loginAsAnyUser();
+        $this->device('DEV-OK');
+        $this->device('DEV-OLD', null, ['status' => 'retired']);
 
-        $this->get(route('devices.index', ['status' => 'normal']))->assertOk()->assertSee(route('devices.qr-sheet', ['status' => 'normal']), false);
+        $html = $this->get(route('devices.index', ['status' => 'normal']))->assertOk()
+            ->assertSee('data-bs-target="#deviceQrModal"', false)
+            ->assertSee('id="deviceQrModal"', false)
+            ->getContent();
+        $modal = substr($html, strpos($html, 'id="deviceQrModal"'));
+        $this->assertStringContainsString('action="' . route('devices.qr-sheet') . '"', $modal);
+        $this->assertStringContainsString('target="_blank"', $modal);
+        $this->assertStringContainsString('name="status" value="normal"', $modal);
+        $this->assertStringContainsString('DEV-OK', $modal);
+        $this->assertStringNotContainsString('DEV-OLD', $modal);
+    }
+
+    // 預覽視窗勾選的設備（ids[]）：只印勾選的。
+    public function test_sheet_prints_only_the_selected_devices(): void
+    {
+        $this->loginAsAnyUser();
+        $a = $this->device('DEV-A1');
+        $this->device('DEV-B2');
+
+        $response = $this->get(route('devices.qr-sheet', ['ids' => [$a->id]]))->assertOk()->assertSee('DEV-A1')->assertDontSee('DEV-B2');
+        $this->assertSame(1, substr_count($response->getContent(), '<svg'));
     }
 }

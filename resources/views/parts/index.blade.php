@@ -50,7 +50,7 @@
         {{-- 匯出：先打開預覽視窗，勾選要匯出的欄位與零件，再匯出 Excel。 --}}
         <div class="tb-bottom-actions">
             <button type="button" class="tb-btn tb-btn-outline" data-bs-toggle="modal" data-bs-target="#partsExportModal">
-                <i class="bi bi-download" aria-hidden="true"></i> 匯出 Excel
+                <i class="bi bi-download" aria-hidden="true"></i><span class="tb-label-long">匯出 Excel</span><span class="tb-label-short">匯出</span>
             </button>
         </div>
     @endif

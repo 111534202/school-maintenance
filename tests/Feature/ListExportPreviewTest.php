@@ -60,7 +60,7 @@ class ListExportPreviewTest extends TestCase
             ->assertSee('name="status" value="normal"', false)      // 目前的篩選條件一起送出
             ->assertSee('data-export-total="1"', false)
             ->assertDontSee('匯出 PDF')
-            ->assertSeeInOrder(['class="tb-bottom-actions"', route('imports.index', 'devices'), 'data-bs-target="#deviceExportModal"', route('devices.qr-sheet')], false);
+            ->assertSeeInOrder(['class="tb-bottom-actions"', route('imports.index', 'devices'), 'data-bs-target="#deviceExportModal"', 'data-bs-target="#deviceQrModal"'], false);
         // 頁首不再放匯入、匯出、列印 QR；統計圖表按鈕手機版只剩圖示（tb-chart-btn）。
         $header = explode('class="tb-bottom-actions"', $this->get(route('devices.index'))->getContent())[0];
         $this->assertStringNotContainsString(route('imports.index', 'devices'), $header);

@@ -179,16 +179,16 @@
     {{-- 分頁按鈕。 --}}
     <div>@include('layouts.pager', ['paginator' => $devices])</div>
 
-    {{-- 右下角：批量匯入、匯出 Excel（先開預覽視窗勾選欄位與設備）、列印 QR 貼紙（依目前的篩選條件，新分頁開啟）。
+    {{-- 右下角：批量匯入、匯出 Excel（先開預覽視窗勾選欄位與設備）、列印 QR 貼紙（先開預覽視窗勾選設備，新分頁開啟貼紙頁）。
          手機上按鈕並排、剛好跟畫面同寬（tb-bottom-actions，樣式在 theme-b.css）。 --}}
     <div class="tb-bottom-actions">
         @can('devices.manage')
             <a class="tb-btn tb-btn-outline" href="{{ route('imports.index', 'devices') }}" data-modal-frame data-modal-size="xl" data-modal-title="{{ __('imports.button') }}"><i class="bi bi-file-earmark-arrow-up" aria-hidden="true"></i>{{ __('imports.button') }}</a>
             <button type="button" class="tb-btn tb-btn-outline" data-bs-toggle="modal" data-bs-target="#deviceExportModal"><i class="bi bi-download" aria-hidden="true"></i><span class="tb-label-long">匯出 Excel</span><span class="tb-label-short">匯出</span></button>
         @endcan
-        <a class="tb-btn tb-btn-outline" href="{{ route('devices.qr-sheet', request()->query()) }}" target="_blank" rel="noopener">
+        <button type="button" class="tb-btn tb-btn-outline" data-bs-toggle="modal" data-bs-target="#deviceQrModal">
             <i class="bi bi-qr-code" aria-hidden="true"></i><span class="tb-label-long">{{ __('devices.qr_sheet.button') }}</span><span class="tb-label-short">列印 QR</span>
-        </a>
+        </button>
     </div>
     {{-- 統計圖表視窗（資料來自 App\Services\MasterCharts）。 --}}
     @include('charts._modal')
@@ -200,4 +200,11 @@
         'columnsClass' => \App\Support\DeviceExportColumns::class, 'items' => $exportDevices, 'total' => $devices->total(), 'unit' => '台設備',
     ])
 @endcan
+{{-- 列印 QR 貼紙：跟匯出預覽同一個對話框，只是不選欄位；勾選設備後按「列印」，在新分頁打開貼紙頁（devices.qr-sheet）。 --}}
+@include('layouts.partials.export-preview', [
+    'modalId' => 'deviceQrModal', 'title' => __('devices.qr_sheet.button'), 'action' => route('devices.qr-sheet'),
+    'columnsClass' => \App\Support\DeviceQrColumns::class, 'items' => $qrDevices, 'total' => $devices->total(), 'unit' => '台設備',
+    'limit' => $qrLimit, 'showColumns' => false, 'verb' => '列印', 'formTarget' => '_blank',
+    'submitLabel' => __('devices.qr_sheet.print'), 'submitIcon' => 'bi-printer', 'submitClass' => 'btn-primary',
+])
 @endsection
