@@ -183,7 +183,7 @@
          手機上按鈕並排、剛好跟畫面同寬（tb-bottom-actions，樣式在 theme-b.css）。 --}}
     <div class="tb-bottom-actions">
         @can('devices.manage')
-            <a class="tb-btn tb-btn-outline" href="{{ route('imports.index', 'devices') }}"><i class="bi bi-file-earmark-arrow-up" aria-hidden="true"></i>{{ __('imports.button') }}</a>
+            <a class="tb-btn tb-btn-outline" href="{{ route('imports.index', 'devices') }}" data-modal-frame data-modal-size="xl" data-modal-title="{{ __('imports.button') }}"><i class="bi bi-file-earmark-arrow-up" aria-hidden="true"></i>{{ __('imports.button') }}</a>
             <button type="button" class="tb-btn tb-btn-outline" data-bs-toggle="modal" data-bs-target="#deviceExportModal"><i class="bi bi-download" aria-hidden="true"></i><span class="tb-label-long">匯出 Excel</span><span class="tb-label-short">匯出</span></button>
         @endcan
         <a class="tb-btn tb-btn-outline" href="{{ route('devices.qr-sheet', request()->query()) }}" target="_blank" rel="noopener">

@@ -41,4 +41,16 @@ class BoardStatusFilterDisplayTest extends TestCase
 
         $this->get(route('classrooms.index'))->assertOk()->assertSee("item.classList.add('onion-item-danger')", false);
     }
+
+    // 只有從別頁帶來的進階篩選（例如主控台折線圖的日期範圍）時，篩選列不出現「清除」；灰字那行有自己的「清除篩選」。
+    public function test_filter_bar_clear_only_counts_its_own_fields(): void
+    {
+        $this->loginAsAnyUser();
+        $clear = '<a class="btn btn-outline-secondary btn-sm" href="' . route('repairs.index') . '">清除</a>';
+
+        $this->get(route('repairs.index', ['created_from' => '2026-11-16', 'created_to' => '2026-11-29']))->assertOk()
+            ->assertDontSee($clear, false)
+            ->assertSee('只顯示 2026-11-16 至 2026-11-29 新增的報修單');
+        $this->get(route('repairs.index', ['keyword' => '投影機']))->assertOk()->assertSee($clear, false);
+    }
 }

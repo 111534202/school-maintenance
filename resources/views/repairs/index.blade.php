@@ -109,7 +109,8 @@
                         <input type="hidden" name="{{ $carry }}" value="{{ request($carry) }}">
                     @endif
                 @endforeach
-                @include('layouts.partials.filter-actions', ['reset' => route('repairs.index'), 'fields' => ['keyword', 'status', 'assignee', 'classroom_id', 'device_id', 'overdue', 'mine', 'open', 'created_from', 'created_to', 'device_classroom_id', 'device_category_id', 'assigned_to_me', 'acceptable', 'ended_from', 'ended_to']])
+                {{-- 「清除」只看篩選列上看得到的欄位；新增日期、設備類別這些從別頁帶來的進階篩選，在下面灰字那行各自有「清除篩選」。 --}}
+                @include('layouts.partials.filter-actions', ['reset' => route('repairs.index'), 'fields' => ['keyword', 'status', 'open', 'assignee', 'classroom_id', 'mine']])
             </form>
         </div>
     </div>

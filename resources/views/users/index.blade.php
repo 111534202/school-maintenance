@@ -188,7 +188,7 @@
 
     {{-- 右下角：批量匯入、匯出 Excel（先開預覽視窗勾選欄位與用戶）。 --}}
     <div class="tb-bottom-actions">
-        <a class="tb-btn tb-btn-outline" href="{{ route('imports.index', 'users') }}"><i class="bi bi-file-earmark-arrow-up" aria-hidden="true"></i>{{ __('imports.button') }}</a>
+        <a class="tb-btn tb-btn-outline" href="{{ route('imports.index', 'users') }}" data-modal-frame data-modal-size="xl" data-modal-title="{{ __('imports.button') }}"><i class="bi bi-file-earmark-arrow-up" aria-hidden="true"></i>{{ __('imports.button') }}</a>
         <button type="button" class="tb-btn tb-btn-outline" data-bs-toggle="modal" data-bs-target="#userExportModal"><i class="bi bi-download" aria-hidden="true"></i><span class="tb-label-long">匯出 Excel</span><span class="tb-label-short">匯出</span></button>
     </div>
     {{-- 統計圖表視窗（資料來自 App\Services\MasterCharts）。 --}}

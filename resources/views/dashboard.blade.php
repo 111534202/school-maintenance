@@ -212,13 +212,19 @@
                         maintainAspectRatio: false,
                         plugins: { legend: { display: isRound, position: 'bottom' } },
                         scales: isRound ? {} : { y: { beginAtZero: true, ticks: { precision: 0 } } },
-                        // 折線圖：只有真的點到某一天的點才算點到那一天（不找最近的點）。
-                        interaction: spec.type === 'line' ? { mode: 'nearest', intersect: true } : undefined,
-                        // 點圖表跳到對應功能區：圓餅／長條點哪一塊就跳哪一塊的網址；
-                        // 折線圖點到某一天的點看那一天，點其他地方看這 14 天的新增報修。
-                        onClick: function (event, elements) {
+                        // 點圖表跳到對應功能區：圓餅／長條點哪一塊就跳哪一塊的網址。
+                        // 折線圖：點在格線範圍（chartArea，x 軸第一天到最後一天、y 軸 0 到最大值）裡面，看離哪一天比較近就看那一天；
+                        // 點在格線範圍外面（座標軸文字、四周空白），看這 14 天的新增報修。
+                        // 折線圖的提示框也跟著「離滑鼠最近的那一天」顯示，點下去就是那一天。
+                        interaction: spec.type === 'line' ? { mode: 'index', intersect: false } : undefined,
+                        onClick: function (event, elements, chart) {
                             if (spec.type === 'line') {
-                                window.location.href = elements.length ? spec.urls[elements[0].index] : spec.rangeUrl;
+                                var area = chart.chartArea;
+                                var inside = event.x >= area.left && event.x <= area.right && event.y >= area.top && event.y <= area.bottom;
+                                if (!inside) { window.location.href = spec.rangeUrl; return; }
+                                var index = Math.round(chart.scales.x.getValueForPixel(event.x));
+                                index = Math.max(0, Math.min(spec.urls.length - 1, index));
+                                window.location.href = spec.urls[index];
                                 return;
                             }
                             if (elements.length) { window.location.href = spec.urls[elements[0].index]; }
