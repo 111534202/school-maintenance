@@ -10,19 +10,19 @@
     <div class="card-body">
         <div class="row g-3">
             <div class="col-md-6">
-                <label for="account" class="form-label">{{ __('users.form.account') }}</label>
+                <label for="account" class="form-label">{{ __('users.form.account') }} <span class="text-danger">*</span></label>
                 {{-- @error('欄位')：這個欄位驗證失敗時，加上 is-invalid 讓框變紅。old('account', 預設值)：驗證失敗導回時帶回剛剛輸入的內容，否則顯示目前資料。 --}}
                 <input type="text" class="form-control @error('account') is-invalid @enderror" id="account" name="account"
                     value="{{ old('account', $user->account ?? '') }}" autocomplete="off" required>
                 <div class="form-text">{{ __('users.form.username_hint') }}</div>
             </div>
             <div class="col-md-6">
-                <label for="name" class="form-label">{{ __('users.form.name') }}</label>
+                <label for="name" class="form-label">{{ __('users.form.name') }} <span class="text-danger">*</span></label>
                 <input type="text" class="form-control @error('name') is-invalid @enderror" id="name" name="name"
                     value="{{ old('name', $user->name ?? '') }}" required>
             </div>
             <div class="col-12">
-                <label for="email" class="form-label">{{ __('users.form.email') }}</label>
+                <label for="email" class="form-label">{{ __('users.form.email') }} <span class="text-danger">*</span></label>
                 <input type="email" class="form-control @error('email') is-invalid @enderror" id="email" name="email"
                     value="{{ old('email', $user->email ?? '') }}" required>
                 <div class="form-text">{{ __('users.form.email_hint') }}</div>
@@ -47,7 +47,7 @@
     <div class="card-body">
         <div class="row g-3">
             <div class="col-md-4">
-                <label for="role_id" class="form-label">{{ __('users.form.role') }}</label>
+                <label for="role_id" class="form-label">{{ __('users.form.role') }} <span class="text-danger">*</span></label>
                 {{-- 身分下拉選單：選項來自身分主檔（$roles）。 --}}
                 <select class="form-select @error('role_id') is-invalid @enderror" id="role_id" name="role_id" required>
                     <option value="">{{ __('users.form.role_placeholder') }}</option>
@@ -83,14 +83,14 @@
         <div class="card-body">
             <div class="row g-3">
                 <div class="col-md-6">
-                    <label for="password" class="form-label">{{ __('users.form.password') }}</label>
+                    <label for="password" class="form-label">{{ __('users.form.password') }} <span class="text-danger">*</span></label>
                     {{-- 密碼（新增時必填，至少 8 碼）。autocomplete="new-password" 告訴瀏覽器這是設定新密碼，不要自動填入舊密碼。 --}}
                     <input type="password" class="form-control @error('password') is-invalid @enderror" id="password" name="password"
                         autocomplete="new-password" required data-reveal>
                     <div class="form-text">{{ __('users.form.password_hint') }}</div>
                 </div>
                 <div class="col-md-6">
-                    <label for="password_confirmation" class="form-label">{{ __('users.form.password_confirmation') }}</label>
+                    <label for="password_confirmation" class="form-label">{{ __('users.form.password_confirmation') }} <span class="text-danger">*</span></label>
                     {{-- 確認密碼：必須和上面的密碼一致（後端 confirmed 規則會檢查）。 --}}
                     <input type="password" class="form-control" id="password_confirmation" name="password_confirmation"
                         autocomplete="new-password" required data-reveal>

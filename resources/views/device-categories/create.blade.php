@@ -17,7 +17,7 @@
                     {{-- 表單防偽 token（CSRF）：Laravel 要求所有 POST 表單都要有。 --}}
                     @csrf
                     <div class="mb-3">
-                        <label for="name" class="form-label">{{ __('device_categories.form.name') }}</label>
+                        <label for="name" class="form-label">{{ __('device_categories.form.name') }} <span class="text-danger">*</span></label>
                         {{-- old('name')：驗證失敗導回時帶回剛輸入的名稱；autofocus：開頁面時游標自動停在這裡。 --}}
                         <input type="text" id="name" name="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name') }}" required autofocus>
                     </div>

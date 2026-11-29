@@ -226,16 +226,16 @@ body.tb-body {
 .tb-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 
 /* ---- 按鈕（膠囊形） ---- */
-.tb .tb-btn {
+.tb .tb-btn, .tb-bottom-actions .tb-btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     min-height: 46px; padding: 0 22px; border-radius: 999px;
     font-size: 1rem; font-weight: 500; text-decoration: none; cursor: pointer;
     border: 1px solid transparent; line-height: 1.2; white-space: nowrap;
 }
-.tb .tb-btn-primary { background: var(--tb-accent); color: #FFFFFF; }
-.tb .tb-btn-primary:hover { background: var(--tb-accent-dark); color: #FFFFFF; }
-.tb .tb-btn-outline { background: var(--tb-surface); color: var(--tb-text); border-color: #CFC7B8; }
-.tb .tb-btn-outline:hover { background: var(--tb-accent-faint); color: var(--tb-text); }
+.tb .tb-btn-primary, .tb-bottom-actions .tb-btn-primary { background: var(--tb-accent); color: #FFFFFF; }
+.tb .tb-btn-primary:hover, .tb-bottom-actions .tb-btn-primary:hover { background: var(--tb-accent-dark); color: #FFFFFF; }
+.tb .tb-btn-outline, .tb-bottom-actions .tb-btn-outline { background: var(--tb-surface); color: var(--tb-text); border-color: #CFC7B8; }
+.tb .tb-btn-outline:hover, .tb-bottom-actions .tb-btn-outline:hover { background: var(--tb-accent-faint); color: var(--tb-text); }
 .tb .tb-btn-dark { background: var(--tb-text); color: #FFFFFF; }
 .tb .tb-btn-dark:hover { background: #000000; color: #FFFFFF; }
 .tb .tb-btn-danger-outline { background: var(--tb-surface); color: var(--tb-danger); border-color: var(--tb-danger); }
@@ -802,12 +802,13 @@ body.tb-body.tb-embedded { background: var(--tb-surface); }
     .tb-body .pagination .page-link { min-width: 40px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; }
 }
 
-/* 頁首右邊的按鈕比較多的頁面（設備主檔、用戶主檔：圖表、批次匯入、列印 QR、新增）：手機寬度時整排移到標題下面並自動換行，
-   不再把頁面撐寬。只有加了 tb-actions-wrap 的頁首會變，其他頁面的標題列維持原樣（洋蔥版面不動）。 */
+/* 頁首右邊的按鈕比較多的頁面（設備、用戶、教室、設備類別主檔：統計圖表、新增）：手機寬度時，
+   標題旁邊放得下就跟標題同一行（靠右）；放不下才整排換到標題下面並自動換行，不把頁面撐寬。
+   標題保持完整寬度（不被擠成直排），只有加了 tb-actions-wrap 的頁首會變。 */
 @media (max-width: 575.98px) {
     .tb-header:has(> .tb-actions-wrap) { flex-wrap: wrap; }
-    .tb-header:has(> .tb-actions-wrap) > :first-child { flex: 1 1 100%; }
-    .tb-header > div.tb-actions-wrap:not(:first-child) { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-start; }
+    .tb-header:has(> .tb-actions-wrap) > :first-child { flex: 1 0 auto; }
+    .tb-header > div.tb-actions-wrap:not(:first-child) { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
 }
 
 /* 手機版文字與按鈕置中（彭仕衡 2026-11-17：「手機文字太小、沒有置中在文字框裡」）。
@@ -829,3 +830,27 @@ body.tb-body.tb-embedded { background: var(--tb-surface); }
     .tb-list-label { font-size: .8125rem; }
     .tb-stat-note, .tb-body .form-text { font-size: .875rem; }
 }
+
+/* ---------- 列表右下角的操作列（批量匯入、匯出 Excel、列印 QR 貼紙）：放在分頁下面、靠右 ----------
+   手機上按鈕並排、平均分配寬度，剛好跟畫面同寬；長的按鈕文字換成短的（tb-label-long／tb-label-short）。 */
+.tb-bottom-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.tb-bottom-actions .tb-label-short { display: none; }
+@media (max-width: 767.98px) {
+    .tb-bottom-actions { flex-wrap: nowrap; }
+    .tb-bottom-actions > .tb-btn { flex: 1 1 0; min-width: 0; justify-content: center; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
+    .tb-bottom-actions .tb-label-long { display: none; }
+    .tb-bottom-actions .tb-label-short { display: inline; }
+}
+
+/* 「統計圖表」按鈕（charts/_button，設備、用戶、教室、設備類別主檔）：手機版只留圖示，變成 40px 的圓形按鈕，
+   桌面版維持「圖示＋統計圖表」文字。 */
+@media (max-width: 767.98px) {
+    .tb-body .tb .tb-header .tb-btn.tb-chart-btn, .tb-body .tb-chart-btn { width: 40px; min-width: 40px; height: 40px; padding: 0; border-radius: 50%; justify-content: center; gap: 0; }
+    .tb-body .tb-chart-btn .tb-chart-label { display: none; }
+    .tb-body .tb-chart-btn > .bi { margin: 0 !important; font-size: 1.25rem; line-height: 1; }
+}
+
+/* 表格標紅的列（tr.table-danger）轉成手機清單時也標紅（list-onion 加上 onion-item-danger）。 */
+.tb-body .onion-item.onion-item-danger, .tb-body .card > .onion-list > .onion-item.onion-item-danger,
+.tb-body .tb-table-wrap > .onion-list > .onion-item.onion-item-danger { background: var(--tb-danger-bg); }
+.tb-body .onion-item.onion-item-danger:hover, .tb-body .onion-item.onion-item-danger:focus-visible { filter: brightness(.97); }

@@ -55,8 +55,22 @@ class DeviceProfileTest extends TestCase
             ->assertSee('NG 另轉報修追蹤');
     }
 
+    // AI 預防保養暫時隱藏時（預設），設備履歷也不顯示 AI 風險評估。
+    public function test_profile_hides_the_ai_risk_card_while_ai_maintenance_is_hidden(): void
+    {
+        config(['features.ai_maintenance' => false]);
+        $device = $this->makeDevice();
+        $this->addHistory($device, 'ononnn');
+
+        $this->get(route('device-profile.show', $device))
+            ->assertOk()
+            ->assertDontSee('AI 風險評估')
+            ->assertDontSee('結尾連續 NG 次數');
+    }
+
     public function test_profile_shows_the_ai_risk_breakdown(): void
     {
+        config(['features.ai_maintenance' => true]);
         $device = $this->makeDevice();
         $this->addHistory($device, 'ononnn');
 
@@ -69,6 +83,7 @@ class DeviceProfileTest extends TestCase
 
     public function test_profile_explains_when_history_is_insufficient(): void
     {
+        config(['features.ai_maintenance' => true]);
         $device = $this->makeDevice();
         $this->addHistory($device, 'nn');
 

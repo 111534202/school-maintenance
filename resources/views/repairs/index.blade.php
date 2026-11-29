@@ -4,17 +4,26 @@
 {{-- 套用主版面。 --}}
 @extends('layouts.app')
 
-@section('title', __('repair_requests.board_title'))
+@section('title', \App\Http\Controllers\RepairRequestController::onlyOwnRepairs(auth()->user()) ? __('common.nav.my_repairs') : __('repair_requests.board_title'))
 
 @section('content')
 <div class="tb">
+    @php
+        // 在對話框裡打開「我的報修」（?mine=1&modal=1）時：標題已經在對話框上方，頁首、篩選列與右下角匯出都不顯示，只列自己的報修單。
+        $inModal = request()->boolean('modal');
+        // 沒有派工、維修、驗收權限的人：看板就是「我的報修」（標題改成我的報修，不放「我的報修」按鈕與「範圍」篩選）。
+        $onlyOwn = \App\Http\Controllers\RepairRequestController::onlyOwnRepairs(auth()->user());
+    @endphp
+    @unless ($inModal)
     <div class="tb-header">
         <div>
-            <h1 class="tb-title">{{ __('repair_requests.board_title') }}</h1>
+            <h1 class="tb-title">{{ $onlyOwn ? __('common.nav.my_repairs') : __('repair_requests.board_title') }}</h1>
         </div>
         <div class="d-flex flex-wrap gap-2 justify-content-end">
-            {{-- 匯出 Excel：匯出目前搜尋與篩選條件下的全部報修單（不分頁；只含你看得到的案件）。 --}}
-            <a class="tb-btn tb-btn-outline" data-excel-preview href="{{ route('repairs.export', request()->query()) }}"><i class="bi bi-file-earmark-excel" aria-hidden="true"></i>匯出 Excel</a>
+            {{-- 我的報修：像空間申請的「我的申請」，在畫面中的對話框打開自己提出的報修單（表格／清單自動切換）。 --}}
+            @unless ($onlyOwn)
+                <a href="{{ route('repairs.index', ['mine' => 1]) }}" class="tb-btn tb-btn-outline" data-modal-frame data-modal-table data-modal-title="{{ __('common.nav.my_repairs') }}"><i class="bi bi-person-lines-fill" aria-hidden="true"></i>{{ __('common.nav.my_repairs') }}</a>
+            @endunless
         {{-- 有「提出報修」權限才顯示「新增報修」按鈕。 --}}
         @can('repairs.create')
             <a class="tb-btn tb-btn-primary" href="{{ route('repairs.create') }}" data-modal-frame data-modal-title="{{ __('repair_requests.add_request') }}" data-modal-size="xl">
@@ -35,21 +44,26 @@
                 </div>
                 <div>
                     <label for="status" class="form-label small mb-1">{{ __('repair_requests.filter.status') }}</label>
-                    <select id="status" name="status" class="form-select form-select-sm" style="width: 9rem;">
+                    @php
+                        // 目前的狀態篩選：單一狀態，或主控台、教室主檔帶來的好幾個狀態（例如「新報修、已派工」；?open=1 是全部未結案）。
+                        $statusFilter = \App\Http\Controllers\RepairRequestController::boardStatusFilter(request());
+                        $statusValue = implode(',', $statusFilter);
+                    @endphp
+                    <select id="status" name="status" class="form-select form-select-sm" style="width: auto; min-width: 9rem;">
                         <option value="">{{ __('repair_requests.filter.status_all') }}</option>
-                        {{-- 從主控台「待修數」連過來時狀態是多個（pending,assigned）：下拉選單多出一個選項顯示「多個狀態」，按篩選才不會被洗掉。 --}}
-                        @if (str_contains((string) request('status'), ','))
-                            <option value="{{ request('status') }}" selected>多個狀態</option>
+                        {{-- 好幾個狀態：多一個選項直接寫出「新報修、已派工」並選起來，篩選列就看得出目前的範圍（不另外寫灰字說明）。 --}}
+                        @if (count($statusFilter) > 1)
+                            <option value="{{ $statusValue }}" selected>{{ collect($statusFilter)->map(fn ($s) => \App\Enums\RepairRequestStatus::from($s)->label())->implode('、') }}</option>
                         @endif
                         {{-- 沒有驗收權限的人下拉選單沒有「已結案」，但從主控台工時卡片連過來時狀態就是已結案：補一個選項，按篩選才不會被洗掉。 --}}
-                        @if (request('status') === 'completed' && ! auth()->user()->can('repairs.accept'))
+                        @if ($statusValue === 'completed' && ! auth()->user()->can('repairs.accept'))
                             <option value="completed" selected>{{ \App\Enums\RepairRequestStatus::Completed->label() }}</option>
                         @endif
                         {{-- 狀態下拉選單：列出所有案件狀態（新報修、已派工、處理中、待驗收、已結案）。 --}}
                         @foreach ($statuses as $statusOption)
                             {{-- 沒有驗收權限的人，看板的「待驗收」「已結案」選項整個隱藏。 --}}
                             @continue(in_array($statusOption->value, ['pending_review', 'completed'], true) && ! auth()->user()->can('repairs.accept'))
-                            <option value="{{ $statusOption->value }}" @selected(request('status') === $statusOption->value)>
+                            <option value="{{ $statusOption->value }}" @selected($statusValue === $statusOption->value)>
                                 {{ $statusOption->label() }}
                             </option>
                         @endforeach
@@ -70,6 +84,7 @@
                     <input type="text" id="assignee" name="assignee" class="form-control form-control-sm" style="width: 11rem;"
                         value="{{ request('assignee') }}" placeholder="{{ __('repair_requests.filter.assignee_placeholder') }}">
                 </div>
+                @unless ($onlyOwn)
                 <div>
                     <label for="mine" class="form-label small mb-1">範圍</label>
                     <select id="mine" name="mine" class="form-select form-select-sm" style="width: 9rem;">
@@ -77,6 +92,7 @@
                         <option value="1" @selected(request()->boolean('mine'))>我的報修</option>
                     </select>
                 </div>
+                @endunless
                 {{-- 從設備主檔連過來時網址帶有 device_id；按「篩選」時要一併帶著，才不會篩一次就跑掉。 --}}
                 @if (request('device_id'))
                     <input type="hidden" name="device_id" value="{{ request('device_id') }}">
@@ -87,15 +103,18 @@
                 @endif
                 {{-- 其他從主控台、教室主檔、通知鈴鐺連過來的進階篩選（只看未結案、新增日期範圍、設備所在教室、設備類別、指派給我），
                      按「篩選」時同樣要帶著，不然一篩選就被洗掉。狀態若是多個（例如 pending,assigned）下拉選單選不到，也一併帶著。 --}}
-                @foreach (['open', 'created_from', 'created_to', 'device_classroom_id', 'device_category_id', 'assigned_to_me', 'acceptable', 'ended_from', 'ended_to'] as $carry)
+                {{-- （?open=1 已經換成狀態欄的「新報修、已派工、處理中、待驗收」，按篩選時由狀態欄帶著，不另外帶。） --}}
+                @foreach (['created_from', 'created_to', 'device_classroom_id', 'device_category_id', 'assigned_to_me', 'acceptable', 'ended_from', 'ended_to'] as $carry)
                     @if (request()->filled($carry))
                         <input type="hidden" name="{{ $carry }}" value="{{ request($carry) }}">
                     @endif
                 @endforeach
-                @include('layouts.partials.filter-actions', ['reset' => route('repairs.index'), 'fields' => ['keyword', 'status', 'assignee', 'classroom_id', 'device_id', 'overdue', 'mine', 'open', 'created_from', 'created_to', 'device_classroom_id', 'device_category_id', 'assigned_to_me', 'acceptable', 'ended_from', 'ended_to']])
+                {{-- 「清除」只看篩選列上看得到的欄位；新增日期、設備類別這些從別頁帶來的進階篩選，在下面灰字那行各自有「清除篩選」。 --}}
+                @include('layouts.partials.filter-actions', ['reset' => route('repairs.index'), 'fields' => ['keyword', 'status', 'open', 'assignee', 'classroom_id', 'mine']])
             </form>
         </div>
     </div>
+    @endunless
 
     {{-- 進階篩選的說明：目前「只看什麼」一行一項，附清除連結（未結案、狀態、新增日期、設備所在教室、設備類別、指派給我）。 --}}
     @foreach ($activeFilters as $activeFilter)
@@ -209,7 +228,18 @@
             @include('layouts.pager', ['paginator' => $repairRequests])
         </div>
     @endif
+
+    {{-- 右下角：匯出 Excel（先開預覽視窗，勾選目前搜尋與篩選條件下要匯出的欄位與報修單；只含你看得到的案件）。 --}}
+    @unless ($inModal)
+    <div class="tb-bottom-actions">
+        <button type="button" class="tb-btn tb-btn-outline" data-bs-toggle="modal" data-bs-target="#repairExportModal"><i class="bi bi-download" aria-hidden="true"></i><span class="tb-label-long">匯出 Excel</span><span class="tb-label-short">匯出</span></button>
+    </div>
+    @endunless
 </div>
-{{-- 匯出 Excel 預覽視窗：先預覽，確認後才下載。 --}}
-@include('exports._excel-preview')
+@unless ($inModal)
+    @include('layouts.partials.export-preview', [
+        'modalId' => 'repairExportModal', 'title' => '匯出報修單', 'action' => route('repairs.export'),
+        'columnsClass' => \App\Support\RepairExportColumns::class, 'items' => $exportRepairs, 'total' => $repairRequests->total(), 'unit' => '張報修單',
+    ])
+@endunless
 @endsection

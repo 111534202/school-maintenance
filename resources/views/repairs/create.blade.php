@@ -102,17 +102,17 @@
                 <div class="card-body">
                     <div class="row g-3">
                         <div class="col-12">
-                            <label for="title" class="form-label">{{ __('repair_requests.create.title_label') }}</label>
+                            <label for="title" class="form-label">{{ __('repair_requests.create.title_label') }} <span class="text-danger">*</span></label>
                             {{-- 報修標題：預設值依序是 ① 驗證失敗帶回的內容 ② 知識庫文章標題 ③ 依設備自動建議的標題（教室 + 類別 + 故障）。 --}}
                             <input type="text" class="form-control" id="title" name="title"
                                 value="{{ old('title', $ngPrefill['title'] ?? $fromKnowledgeBase?->title ?? ($device ? trim(($device->classroom->classroom_code ?? '') . ' ' . ($device->category->name ?? '') . '故障') : '')) }}" required>
                         </div>
                         <div class="col-12">
-                            <label for="description" class="form-label">{{ __('repair_requests.create.description_label') }}</label>
+                            <label for="description" class="form-label">{{ __('repair_requests.create.description_label') }} <span class="text-danger">*</span></label>
                             <textarea class="form-control" id="description" name="description" rows="5" required>{{ old('description', $ngPrefill['description'] ?? ($fromKnowledgeBase ? __('repair_requests.create.description_prefill', ['title' => $fromKnowledgeBase->title]) : '')) }}</textarea>
                         </div>
                         <div class="col-md-6">
-                            <label for="impact_level" class="form-label">{{ __('repair_requests.create.impact_level_label') }}</label>
+                            <label for="impact_level" class="form-label">{{ __('repair_requests.create.impact_level_label') }} <span class="text-danger">*</span></label>
                             {{-- 影響程度：輕微／中等／嚴重（預設中等）。 --}}
                             <select class="form-select" id="impact_level" name="impact_level" required>
                                 <option value="low" @selected(old('impact_level') === 'low')>{{ __('repair_requests.impact_level.low') }}</option>

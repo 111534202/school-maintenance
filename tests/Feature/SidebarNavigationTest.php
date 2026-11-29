@@ -21,12 +21,12 @@ class SidebarNavigationTest extends TestCase
         return $this->actingAs($user)->get(route('dashboard'))->assertOk()->getContent();
     }
 
-    // 教師：只有報修服務與空間申請（空間與零件只剩空間申請一項，直接變成第一層的連結）；沒有保養管理、零件庫存、主檔、系統。
+    // 教師：只有報修與空間申請（報修服務只剩看板一項、空間與零件只剩空間申請一項，都直接變成第一層的連結）；沒有保養管理、零件庫存、主檔、系統。
     public function test_teacher_sees_only_repair_services_and_reservations(): void
     {
         $html = $this->dashboardAs($this->makeUserWithRole('teacher', '教師'));
 
-        foreach (['報修服務', '自助知識庫', '空間申請'] as $text) {
+        foreach (['href="' . route('repairs.index') . '"', '自助知識庫', '空間申請'] as $text) {
             $this->assertStringContainsString($text, $html);
         }
         foreach (['保養管理', '保養項目', '零件庫存', '用戶主檔', '設備主檔', '操作紀錄'] as $text) {
@@ -68,7 +68,8 @@ class SidebarNavigationTest extends TestCase
         $this->assertStringNotContainsString('保養項目', $html);
     }
 
-    // 第一層的分類順序固定：主檔（緊接主控台）→ 報修服務 → 保養管理 → 空間與零件 → 系統（只有一項時直接顯示成連結）。
+    // 第一層的順序固定：主檔（緊接主控台）→ 維修案件看板 → 保養管理 → 空間與零件 → 系統（只有一項時直接顯示成連結；
+    // 「我的報修」併進看板後，報修服務只剩看板一項，所以是第一層的連結）。
     public function test_sections_appear_in_the_documented_order(): void
     {
         $html = $this->dashboardAs($this->makeUserWithRole('admin', '系統管理員'));
@@ -76,7 +77,7 @@ class SidebarNavigationTest extends TestCase
         $html = substr($html, (int) strpos($html, 'id="drill-drawer"'));
 
         $positions = array_map(fn ($text) => strpos($html, $text), [
-            'data-drill-open="master"', 'data-drill-open="work"', 'data-drill-open="maintenance"', 'data-drill-open="space"',
+            'data-drill-open="master"', 'href="' . route('repairs.index') . '"', 'data-drill-open="maintenance"', 'data-drill-open="space"',
             'href="' . route('audit-logs.index') . '"',
         ]);
 
@@ -93,13 +94,13 @@ class SidebarNavigationTest extends TestCase
         $html = $this->actingAs($admin)->withSession(['locale' => 'en'])->get(route('dashboard'))->assertOk()->getContent();
 
         // 先確認真的是英文介面（避免語言沒切成功而讓下面的檢查白白通過）。
-        foreach (['Repair Services', 'Maintenance Items', 'Space Requests', 'Parts Inventory', 'AI Preventive Maintenance'] as $text) {
+        foreach (['Maintenance Items', 'Space Requests', 'Parts Inventory', 'AI Preventive Maintenance'] as $text) {
             $this->assertStringContainsString($text, $html);
         }
         $this->assertStringNotContainsString('common.nav.', $html);
     }
 
-    // 填維修紀錄頁屬於報修：選單停在「報修服務」那一層（該層預設展開）。
+    // 填維修紀錄頁屬於報修：選單上的「維修案件看板」標成目前所在的頁面。
     public function test_repair_menu_stays_open_on_the_repair_log_page(): void
     {
         $tech = $this->makeTechnician();
@@ -107,6 +108,7 @@ class SidebarNavigationTest extends TestCase
 
         $html = $this->actingAs($tech)->get(route('repair-logs.create', $case))->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('/class="drill-panel drill-sub is-open" data-drill-panel="work"/', $html);
+        $drawer = substr($html, (int) strpos($html, 'id="drill-drawer"'));
+        $this->assertStringContainsString('<a class="drill-item active" href="' . route('repairs.index') . '">', $drawer);
     }
 }

@@ -79,8 +79,8 @@ class CostReportSelectedExportTest extends TestCase
 
         $this->get(route('repair-cost-analysis.export.excel', ['sections' => ['parts'], 'cols' => ['parts' => [0, 1]]]))
             ->assertOk()->assertDownload();
-        $this->get(route('repair-cost-analysis.export.pdf', ['sections' => ['summary', 'details'], 'cols' => ['summary' => [0, 1], 'details' => [0, 7, 8]]]))
-            ->assertOk()->assertHeader('content-type', 'application/pdf');
+        // PDF 匯出已拿掉，只剩 Excel。
+        $this->get('/repair-cost-analysis/export/pdf')->assertNotFound();
 
         $this->get(route('repair-cost-analysis.export.excel', ['sections' => ['parts'], 'cols' => []]))->assertSessionHasErrors('cols');
         $this->get(route('repair-cost-analysis.export.excel', ['sections' => ['nope']]))->assertSessionHasErrors('sections.0');

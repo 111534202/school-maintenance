@@ -34,19 +34,19 @@
 
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label for="host" class="form-label">{{ __('mail_settings.host') }}</label>
+                            <label for="host" class="form-label">{{ __('mail_settings.host') }} <span class="text-danger">*</span></label>
                             <input type="text" class="form-control @error('host') is-invalid @enderror" id="host" name="host"
                                 value="{{ old('host', $setting->host ?? '') }}" required>
                             @error('host')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
                         <div class="col-6 col-md-3">
-                            <label for="port" class="form-label">{{ __('mail_settings.port') }}</label>
+                            <label for="port" class="form-label">{{ __('mail_settings.port') }} <span class="text-danger">*</span></label>
                             <input type="number" class="form-control @error('port') is-invalid @enderror" id="port" name="port" min="1" max="65535"
                                 value="{{ old('port', $setting->port ?? 587) }}" required>
                             @error('port')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
                         <div class="col-6 col-md-3">
-                            <label for="encryption" class="form-label">{{ __('mail_settings.encryption') }}</label>
+                            <label for="encryption" class="form-label">{{ __('mail_settings.encryption') }} <span class="text-danger">*</span></label>
                             <select class="form-select @error('encryption') is-invalid @enderror" id="encryption" name="encryption">
                                 @foreach (['tls', 'ssl', 'none'] as $option)
                                     <option value="{{ $option }}" @selected(old('encryption', $setting->encryption ?? 'tls') === $option)>{{ __('mail_settings.encryptions.' . $option) }}</option>
@@ -69,7 +69,7 @@
                             <div class="form-text">{{ __('mail_settings.password_hint') }}</div>
                         </div>
                         <div class="col-md-6">
-                            <label for="from_address" class="form-label">{{ __('mail_settings.from_address') }}</label>
+                            <label for="from_address" class="form-label">{{ __('mail_settings.from_address') }} <span class="text-danger">*</span></label>
                             <input type="email" class="form-control @error('from_address') is-invalid @enderror" id="from_address" name="from_address"
                                 value="{{ old('from_address', $setting->from_address ?? '') }}" required>
                             @error('from_address')<div class="invalid-feedback">{{ $message }}</div>@enderror
@@ -105,7 +105,7 @@
                 <p class="small text-muted mb-3">{{ __('mail_settings.test_hint') }}</p>
                 <div class="row g-2 align-items-end">
                     <div class="col-md-8">
-                        <label for="recipient" class="form-label">{{ __('mail_settings.recipient') }}</label>
+                        <label for="recipient" class="form-label">{{ __('mail_settings.recipient') }} <span class="text-danger">*</span></label>
                         <input type="email" class="form-control @error('recipient') is-invalid @enderror" id="recipient" name="recipient"
                             value="{{ old('recipient', auth()->user()->email) }}" required>
                         @error('recipient')<div class="invalid-feedback">{{ $message }}</div>@enderror

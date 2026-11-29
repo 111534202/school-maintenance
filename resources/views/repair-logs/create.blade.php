@@ -34,7 +34,7 @@
                     <div class="row g-3">
                         <div class="col-12">
                             <label for="cause" class="form-label">
-                                {{ __('repair_logs.form.cause') }}
+                                {{ __('repair_logs.form.cause') }} <span class="text-danger">*</span>
                             </label>
                             <textarea
                                 class="form-control @error('cause') is-invalid @enderror"
@@ -49,7 +49,7 @@
 
                         <div class="col-12">
                             <label for="resolution" class="form-label">
-                                {{ __('repair_logs.form.resolution') }}
+                                {{ __('repair_logs.form.resolution') }} <span class="text-danger">*</span>
                             </label>
                             <textarea
                                 class="form-control @error('resolution') is-invalid @enderror"
@@ -64,7 +64,7 @@
 
                         <div class="col-md-6">
                             <label for="started_at" class="form-label">
-                                {{ __('repair_logs.form.started_at') }}
+                                {{ __('repair_logs.form.started_at') }} <span class="text-danger">*</span>
                             </label>
                             <input
                                 type="datetime-local"
@@ -82,7 +82,7 @@
 
                         <div class="col-md-6">
                             <label for="ended_at" class="form-label">
-                                {{ __('repair_logs.form.ended_at') }}
+                                {{ __('repair_logs.form.ended_at') }} <span class="text-danger">*</span>
                             </label>
                             <input
                                 type="datetime-local"

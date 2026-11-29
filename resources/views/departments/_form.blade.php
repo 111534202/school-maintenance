@@ -16,7 +16,7 @@
                 <div class="form-text">{{ __('departments.form.code_hint') }}</div>
             </div>
             <div class="col-md-8">
-                <label for="name" class="form-label">{{ __('departments.form.name') }}</label>
+                <label for="name" class="form-label">{{ __('departments.form.name') }} <span class="text-danger">*</span></label>
                 <input type="text" class="form-control @error('name') is-invalid @enderror" id="name" name="name"
                     value="{{ old('name', $department->name ?? '') }}" required>
             </div>

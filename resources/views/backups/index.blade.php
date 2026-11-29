@@ -25,7 +25,7 @@
         <div class="card-body">
             <form method="POST" action="{{ route('backups.settings') }}" class="d-flex flex-wrap align-items-center gap-2">
                 @csrf
-                <label for="keep_days" class="mb-0">備份保留</label>
+                <label for="keep_days" class="mb-0">備份保留 <span class="text-danger">*</span></label>
                 <div class="input-group" style="width: 9rem">
                     <input type="number" id="keep_days" name="keep_days" min="0" max="3650" required
                         class="form-control @error('keep_days') is-invalid @enderror" value="{{ old('keep_days', $keepDays) }}">

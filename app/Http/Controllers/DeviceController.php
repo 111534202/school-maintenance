@@ -4,7 +4,8 @@
 namespace App\Http\Controllers;
 
 use App\Enums\RepairRequestStatus;                // 報修單狀態列舉（算「進行中的報修單」時要排除已結案）
-use App\Support\TableExportResponse;               // 列表匯出 Excel（先預覽再下載）的共用回應
+use App\Http\Controllers\Concerns\ExportsList;      // 列表「匯出 Excel」共用流程（先預覽、勾選欄位與資料）
+use App\Support\DeviceExportColumns;             // 設備清單匯出的欄位
 use App\Models\Classroom;                         // 教室資料表的模型
 use App\Models\Device;                            // 設備資料表的模型
 use App\Models\DeviceCategory;                    // 設備類別資料表的模型
@@ -28,6 +29,8 @@ use SimpleSoftwareIO\QrCode\Facades\QrCode;       // 產生 QR Code 圖片的套
  */
 class DeviceController extends Controller
 {
+    use ExportsList;
+
     /** QR 貼紙一次最多印幾張（A4 每頁 24 張，10 頁）。 */
     private const QR_SHEET_LIMIT = 240;
 
@@ -48,8 +51,8 @@ class DeviceController extends Controller
             ->withCount(['repairRequests as recent_repairs_count' => fn ($repairs) => $repairs
                 ->visibleOnBoard($user)
                 ->where('created_at', '>=', now()->subDays(Device::REPEAT_REPAIR_DAYS)->startOfDay())])
-            // 篩選「停用」時，連已停用（軟刪除、平常不在列表）的設備一起列出，才找得到並還原它們。
-            ->when($request->input('status') === 'disabled', fn ($query) => $query->withTrashed())
+            // 已停用的設備（軟刪除）也直接列在主檔，不用先篩選「停用」才看得到；列上有「還原」可以取消停用。
+            ->withTrashed()
             ->tap(fn ($query) => $this->applyFilters($query, $request))
             ->orderBy('device_code')   // 依設備編號排序
             ->paginate(15)
@@ -60,7 +63,17 @@ class DeviceController extends Controller
         $categories = DeviceCategory::orderBy('name')->get();
 
         $chart = \App\Services\MasterCharts::deviceStatus();   // 頁首「統計圖表」按鈕的圖表資料
-        return view('devices.index', compact('devices', 'classrooms', 'categories', 'chart'));
+        // 右下角「匯出 Excel」預覽視窗：目前篩選條件下的設備（最多列 500 筆）。
+        $exportDevices = $this->exportQuery($request)->limit(500)->get();
+        // 右下角「列印 QR 貼紙」預覽視窗：同樣的篩選條件，但已停用、已淘汰的設備不印（最多 QR_SHEET_LIMIT 台）。
+        // 總筆數也只算能印的（不含已停用、已淘汰），預覽的「共 N 筆」才會跟清單一致。
+        $qrQuery = Device::with(['category', 'classroom'])->orderBy('device_code')->where('status', '!=', 'retired');
+        $this->applyFilters($qrQuery, $request);
+        $qrTotal = (clone $qrQuery)->count();
+        $qrDevices = $qrQuery->limit(self::QR_SHEET_LIMIT)->get();
+        $qrLimit = self::QR_SHEET_LIMIT;
+
+        return view('devices.index', compact('devices', 'classrooms', 'categories', 'chart', 'exportDevices', 'qrDevices', 'qrTotal', 'qrLimit'));
     }
 
     /**
@@ -187,7 +200,7 @@ class DeviceController extends Controller
         return redirect()->route('devices.index')->with('success', __('devices.flash.updated'));
     }
 
-    /** 停用設備（PATCH /devices/{device}/disable）：狀態改成 disabled 並軟刪除（資料保留，不再出現在列表）。 */
+    /** 停用設備（PATCH /devices/{device}/disable）：狀態改成 disabled 並軟刪除（資料保留，列表上仍看得到，可以還原）。 */
     public function disable(Device $device)
     {
         // 已淘汰是定案：不能再停用（資料唯讀，狀態也不能改成停用）。
@@ -211,7 +224,7 @@ class DeviceController extends Controller
     /**
      * 還原已停用的設備（PATCH /devices/{device}/restore）：取消軟刪除，狀態回到正常
      * （如果它還有「處理中」的報修就回到維修中），所在教室的異常標記一併重新計算。
-     * 在設備列表篩選狀態「停用」就會看到已停用的設備與「還原」按鈕。
+     * 已停用的設備直接列在設備主檔，列上有「還原」按鈕。
      */
     public function restore(Device $device): \Illuminate\Http\RedirectResponse
     {
@@ -229,23 +242,20 @@ class DeviceController extends Controller
 
     /**
      * 匯出設備清單（GET /devices/export）：依目前的篩選條件輸出 Excel，單次最多 5000 筆，並寫入操作紀錄。
+     * 預覽視窗會帶 columns[]（勾選的欄位）與 ids[]（勾選的設備）；流程見 ExportsList。
      */
     public function export(Request $request)
     {
-        $query = Device::with(['category', 'classroom'])->orderBy('device_code');
+        return $this->exportList($request, $this->exportQuery($request), DeviceExportColumns::class, '設備清單', '設備清單-', '設備', 5000);
+    }
+
+    /** 匯出與預覽共用的查詢：和列表一樣的篩選條件（已停用的設備也包含），依設備編號排序。 */
+    private function exportQuery(Request $request)
+    {
+        $query = Device::withTrashed()->with(['category', 'classroom'])->orderBy('device_code');
         $this->applyFilters($query, $request);
 
-        $rows = $query->limit(5000)->get()->map(fn (Device $device) => [
-            $device->device_code, $device->asset_code, $device->category?->name, $device->brand, $device->model, $device->serial_number,
-            $device->classroom?->classroom_code, $device->classroom?->name,
-            Device::statusLabel($device->status), $device->is_core ? '是' : '否',
-            $device->warranty_end_date?->format('Y-m-d'), $device->created_at?->format('Y-m-d H:i'),
-        ])->all();
-
-        $file = '設備清單-' . now()->format('Ymd-His') . '.xlsx';
-
-        // 先預覽（?preview=1），確認後才下載並寫入操作紀錄。
-        return TableExportResponse::respond($request, '設備', ['設備編號', '資產編號', '類別', '品牌', '型號', '序號', '教室代碼', '教室', '狀態', '核心設備', '保固到期日', '建立時間'], $rows, $file, '設備清單');
+        return $query;
     }
 
     /**
@@ -257,6 +267,11 @@ class DeviceController extends Controller
     {
         $query = Device::with(['category', 'classroom'])->orderBy('device_code');
         $this->applyFilters($query, $request);
+        // 從「列印 QR 貼紙」預覽視窗勾選的設備（ids[]）：只印勾選的；沒帶就印目前篩選條件下的全部（最多 QR_SHEET_LIMIT 張）。
+        $request->validate(['ids' => ['nullable', 'array'], 'ids.*' => ['integer']]);
+        if ($request->filled('ids')) {
+            $query->whereIn('devices.id', $request->input('ids'));
+        }
 
         // 已淘汰的設備不再使用，不印 QR 貼紙（記下排除了幾台，畫面上會說明）。
         $excludedRetired = (clone $query)->where('status', 'retired')->count();

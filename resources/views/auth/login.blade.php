@@ -57,12 +57,12 @@
                     {{-- 表單防偽 token（CSRF）：Laravel 要求所有 POST 表單都要有。 --}}
                     @csrf
                     <div class="mb-3">
-                        <label for="login" class="form-label">帳號</label>
+                        <label for="login" class="form-label">帳號 <span class="text-danger">*</span></label>
                         {{-- 帳號欄位；old('login') 會在登入失敗導回時，自動帶回剛剛輸入的帳號（密碼則不會帶回）。 --}}
                         <input type="text" class="form-control" id="login" name="login" value="{{ old('login') }}" placeholder="帳號名稱或 Email" autocomplete="account" required autofocus>
                     </div>
                     <div class="mb-3">
-                        <label for="password" class="form-label">密碼</label>
+                        <label for="password" class="form-label">密碼 <span class="text-danger">*</span></label>
                         {{-- 密碼欄位：type=password 會把輸入內容顯示成圓點。 --}}
                         {{-- 右邊的小眼睛：按一下顯示輸入的密碼，再按一下藏回去（只是切換顯示方式，不會送出任何東西）。 --}}
                         <div class="input-group pw-group">

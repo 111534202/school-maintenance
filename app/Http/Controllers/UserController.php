@@ -42,6 +42,8 @@ use Illuminate\Validation\Rules\Password;          // 密碼強度規則
  */
 class UserController extends Controller
 {
+    use \App\Http\Controllers\Concerns\ExportsList;   // 列表「匯出 Excel」共用流程（先預覽、勾選欄位與資料）
+
     /**
      * 用戶列表（網址：GET /users），支援篩選與分頁。
      * 可用的網址參數：status（active 啟用／inactive 停用／deleted 已刪除）、keyword、role_id、department_id。
@@ -57,6 +59,8 @@ class UserController extends Controller
         // 把資料交給 resources/views/users/index.blade.php 畫成網頁。
         $chart = \App\Services\MasterCharts::roleDistribution();   // 頁首「統計圖表」按鈕的圖表資料
         return view('users.index', [
+            // 右下角「匯出 Excel」預覽視窗：目前篩選條件下的用戶（最多列 500 筆）。
+            'exportUsers' => $this->filteredQuery($request)->with(['role', 'department'])->limit(500)->get(),
             'users' => $users,
             // 篩選列的下拉選單選項：全部身分、全部部門（這裡篩選要看得到停用的部門，所以不過濾）。
             'roles' => Role::orderBy('id')->get(),
@@ -104,22 +108,11 @@ class UserController extends Controller
 
     /**
      * 匯出用戶名單（GET /users/export）：依目前的篩選條件輸出 Excel。
-     * 不含密碼；單次最多 5000 筆，並寫入操作紀錄。
+     * 不含密碼；單次最多 5000 筆，並寫入操作紀錄。預覽視窗會帶 columns[] 與 ids[]，流程見 ExportsList。
      */
     public function export(Request $request)
     {
-        $rows = $this->filteredQuery($request)->limit(5000)->get()->map(fn (User $user) => [
-            $user->account, $user->name, $user->email, $user->phone,
-            $user->role?->name, $user->department?->name,
-            $user->deleted_at ? '已刪除' : ($user->is_active ? '啟用' : '停用'),
-            $user->last_login_at?->format('Y-m-d H:i'),
-            $user->created_at?->format('Y-m-d H:i'),
-        ])->all();
-
-        $file = '用戶名單-' . now()->format('Ymd-His') . '.xlsx';
-
-        // 先預覽（?preview=1），確認後才下載並寫入操作紀錄。
-        return \App\Support\TableExportResponse::respond($request, '用戶', ['帳號', '姓名', 'Email', '電話', '身分', '部門', '狀態', '最後登入', '建立時間'], $rows, $file, '用戶名單');
+        return $this->exportList($request, $this->filteredQuery($request)->with(['role', 'department']), \App\Support\UserExportColumns::class, '用戶名單', '用戶名單-', '用戶', 5000);
     }
 
     /** 顯示「新增用戶」表單（GET /users/create）。下拉選單的資料由 formData() 提供。 */

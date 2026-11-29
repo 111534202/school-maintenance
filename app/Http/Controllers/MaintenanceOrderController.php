@@ -2,7 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Support\TableExportResponse;
+use App\Http\Controllers\Concerns\ExportsList;
+use App\Support\MaintenanceOrderExportColumns;
 use App\Models\MaintenanceOrder;
 use App\Models\MaintenancePlan;
 use App\Models\User;
@@ -15,6 +16,8 @@ use Illuminate\Validation\Rule;
 
 class MaintenanceOrderController extends Controller
 {
+    use ExportsList;
+
     /**
      * 保養工單列表（第 1 週任務 6；第 2 週任務 6 加上狀態/來源/日期篩選，
      * 供設備履歷、Dashboard 等其他模組之後也能穩定查詢）。
@@ -28,7 +31,10 @@ class MaintenanceOrderController extends Controller
         // 篩選列「負責人」下拉選單：有回報權限的人（可被指派的人）。
         $assignees = $this->assignableUsers();
 
-        return view('maintenance_orders.index', compact('orders', 'assignees'));
+        // 右下角「匯出 Excel」預覽視窗：目前搜尋與篩選條件下的工單（最多列 500 筆）。
+        $exportOrders = $this->exportQuery($request)->limit(500)->get();
+
+        return view('maintenance_orders.index', compact('orders', 'assignees', 'exportOrders'));
     }
 
     /** 工單列表的查詢（列表與匯出共用）：套用網址上的搜尋與篩選條件，並依狀態、排定日排好順序。 */
@@ -87,38 +93,18 @@ class MaintenanceOrderController extends Controller
     }
 
     /**
-     * 匯出 Excel（GET /maintenance-orders/export）：匯出「目前搜尋與篩選條件」下的全部保養工單（不分頁），
-     * 含保養結果（OK／NG、執行人、轉報修單號）；寫一筆操作紀錄。
+     * 匯出 Excel（GET /maintenance-orders/export）：匯出「目前搜尋與篩選條件」下的保養工單（不分頁），
+     * 含保養結果（OK／NG、執行人、轉報修單號）；預覽視窗會帶 columns[] 與 ids[]，流程見 ExportsList（會寫一筆操作紀錄）。
      */
     public function export(Request $request)
     {
-        $rows = $this->indexQuery($request)->with(['result.executor', 'deviceCategory', 'device.category'])->get()->map(function (MaintenanceOrder $o) {
-            $result = $o->result;
+        return $this->exportList($request, $this->exportQuery($request), MaintenanceOrderExportColumns::class, '保養工單', '保養工單-', '保養工單');
+    }
 
-            return [
-                $o->displayNumber(),
-                $o->device?->device_code,
-                $o->device ? trim(($o->device->category?->name ?? '') . ' ' . $o->device->brand . ' ' . $o->device->model) : null,
-                $o->categoryName(),
-                $o->maintenancePlan?->name ?? ($o->source === MaintenanceOrder::SOURCE_AI ? 'AI 預防保養（無計畫）' : null),
-                $o->sourceLabel(),
-                $o->statusLabel()[0],
-                $o->assignee?->name,
-                $o->scheduled_date?->format('Y-m-d'),
-                $o->isOverdue() ? '是' : '否',
-                $result ? ($result->isNg() ? 'NG 異常' : 'OK 正常') : null,
-                $result?->executor?->name,
-                $result?->executed_at?->format('Y-m-d H:i'),
-                $result?->note,
-                $result?->repair_request_id,
-                $o->created_at?->format('Y-m-d H:i'),
-            ];
-        })->all();
-
-        $file = '保養工單-' . now()->format('Ymd-His') . '.xlsx';
-
-        // 先預覽（?preview=1），確認後才下載並寫入操作紀錄。
-        return TableExportResponse::respond($request, '保養工單', ['工單編號', '設備編號', '設備（類別 品牌 型號）', '設備類別', '來源計畫', '來源', '狀態', '負責人', '排定保養日期', '逾期', '保養結果', '執行人', '執行時間', '備註', '轉報修單號', '建立時間'], $rows, $file, '保養工單');
+    /** 匯出與預覽共用的查詢：列表的查詢再加上匯出要用到的關聯。 */
+    private function exportQuery(Request $request)
+    {
+        return $this->indexQuery($request)->with(['maintenancePlan', 'result.executor', 'deviceCategory', 'device.category', 'assignee']);
     }
 
     /**

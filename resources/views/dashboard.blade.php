@@ -49,10 +49,10 @@
         $cards[] = ['label' => __('dashboard.cards.devices'), 'value' => $deviceTotal, 'unit' => __('dashboard.cards.unit_devices'), 'icon' => 'bi-pc-display', 'color' => 'success', 'url' => route('devices.index'), 'note' => null];
     }
     if ($userTotal !== null) {
-        $cards[] = ['label' => __('dashboard.cards.users'), 'value' => $userTotal, 'unit' => __('dashboard.cards.unit_users'), 'icon' => 'bi-people', 'color' => 'info', 'url' => route('users.index'), 'note' => null];
+        $cards[] = ['label' => __('dashboard.cards.users'), 'value' => $userTotal, 'unit' => __('dashboard.cards.unit_users'), 'icon' => 'bi-people', 'color' => 'info', 'url' => route('users.index', ['status' => 'active']), 'note' => null];
     }
     if ($classroomTotal !== null) {
-        $cards[] = ['label' => __('dashboard.cards.classrooms'), 'value' => $classroomTotal, 'unit' => __('dashboard.cards.unit_classrooms'), 'icon' => 'bi-building', 'color' => 'danger', 'url' => route('classrooms.index'), 'note' => null];
+        $cards[] = ['label' => __('dashboard.cards.classrooms'), 'value' => $classroomTotal, 'unit' => __('dashboard.cards.unit_classrooms'), 'icon' => 'bi-building', 'color' => 'danger', 'url' => route('classrooms.index', ['is_active' => 1]), 'note' => null];
         // 設備異常的教室另外一張卡片：點進去只列有異常設備的教室（和卡片數字同一個定義）。
         if ($classroomAbnormal > 0) {
             $cards[] = ['label' => __('dashboard.cards.classrooms_abnormal_label'), 'value' => $classroomAbnormal, 'unit' => __('dashboard.cards.unit_classrooms'), 'icon' => 'bi-exclamation-triangle', 'color' => 'warning', 'url' => route('classrooms.index', ['abnormal' => 1]), 'note' => null];
@@ -92,6 +92,8 @@
         'colors' => ['#0d6efd'],
         // 點某一天的折線點，只看那一天新增的報修單。
         'urls' => array_map(fn ($day) => route('repairs.index', ['created_from' => $day['date'], 'created_to' => $day['date']]), $trend),
+        // 點折線點以外的地方，看這 14 天內新增的全部報修單。
+        'rangeUrl' => $trend ? route('repairs.index', ['created_from' => $trend[0]['date'], 'created_to' => $trend[count($trend) - 1]['date']]) : route('repairs.index'),
         'series' => __('dashboard.charts.repair_trend_series'),
     ];
 @endphp
@@ -198,7 +200,7 @@
                     borderWidth: spec.type === 'line' ? 2 : 1,
                     label: spec.series || '',
                 };
-                if (spec.type === 'line') { dataset.fill = true; dataset.tension = 0.3; dataset.pointRadius = 3; }
+                if (spec.type === 'line') { dataset.fill = true; dataset.tension = 0.3; dataset.pointRadius = 3; dataset.pointHitRadius = 10; dataset.pointHoverRadius = 5; }
 
                 // 建立圖表：type 是圖表種類、data 是標籤與數值、options 是外觀與點擊行為。
                 new Chart(canvas, {
@@ -210,9 +212,21 @@
                         maintainAspectRatio: false,
                         plugins: { legend: { display: isRound, position: 'bottom' } },
                         scales: isRound ? {} : { y: { beginAtZero: true, ticks: { precision: 0 } } },
-                        // 點圖表跳到對應功能區：圓餅／長條點哪一塊就跳哪一塊的網址，折線圖點哪裡都去報修看板。
-                        onClick: function (event, elements) {
-                            if (spec.type === 'line') { window.location.href = spec.urls[0]; return; }
+                        // 點圖表跳到對應功能區：圓餅／長條點哪一塊就跳哪一塊的網址。
+                        // 折線圖：點在格線範圍（chartArea，x 軸第一天到最後一天、y 軸 0 到最大值）裡面，看離哪一天比較近就看那一天；
+                        // 點在格線範圍外面（座標軸文字、四周空白），看這 14 天的新增報修。
+                        // 折線圖的提示框也跟著「離滑鼠最近的那一天」顯示，點下去就是那一天。
+                        interaction: spec.type === 'line' ? { mode: 'index', intersect: false } : undefined,
+                        onClick: function (event, elements, chart) {
+                            if (spec.type === 'line') {
+                                var area = chart.chartArea;
+                                var inside = event.x >= area.left && event.x <= area.right && event.y >= area.top && event.y <= area.bottom;
+                                if (!inside) { window.location.href = spec.rangeUrl; return; }
+                                var index = Math.round(chart.scales.x.getValueForPixel(event.x));
+                                index = Math.max(0, Math.min(spec.urls.length - 1, index));
+                                window.location.href = spec.urls[index];
+                                return;
+                            }
                             if (elements.length) { window.location.href = spec.urls[elements[0].index]; }
                         },
                         onHover: function (event, elements) {

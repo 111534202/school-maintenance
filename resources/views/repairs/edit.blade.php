@@ -41,20 +41,20 @@
                     </div>
 
                     <div class="mb-3">
-                        <label for="title" class="form-label">報修標題</label>
+                        <label for="title" class="form-label">報修標題 <span class="text-danger">*</span></label>
                         <input type="text" id="title" name="title" class="form-control @error('title') is-invalid @enderror" maxlength="255" required value="{{ old('title', $repairRequest->title) }}">
                         @error('title')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                     </div>
 
                     <div class="mb-3">
-                        <label for="description" class="form-label">故障描述</label>
+                        <label for="description" class="form-label">故障描述 <span class="text-danger">*</span></label>
                         <textarea id="description" name="description" rows="4" class="form-control @error('description') is-invalid @enderror" required>{{ old('description', $repairRequest->description) }}</textarea>
                         @error('description')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                     </div>
 
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label for="impact_level" class="form-label">影響程度</label>
+                            <label for="impact_level" class="form-label">影響程度 <span class="text-danger">*</span></label>
                             <select id="impact_level" name="impact_level" class="form-select @error('impact_level') is-invalid @enderror" required>
                                 @foreach (['low' => '輕微', 'medium' => '中等', 'high' => '嚴重'] as $value => $label)
                                     <option value="{{ $value }}" @selected(old('impact_level', $repairRequest->impact_level) === $value)>{{ $label }}</option>

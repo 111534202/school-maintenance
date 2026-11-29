@@ -14,7 +14,7 @@
 {{-- 基本資料、規格與保固、狀態放在同一頁（不分上一步／下一步），依序往下排。 --}}
 <div class="row g-3">
     <div class="col-md-6">
-        <label for="device_code" class="form-label">{{ __('devices.form.code') }}</label>
+        <label for="device_code" class="form-label">{{ __('devices.form.code') }} <span class="text-danger">*</span></label>
         {{-- 設備編號：整個系統不可重複，QR Code 網址就是用它。old(欄位, 預設值) 會在驗證失敗導回時帶回剛輸入的內容。 --}}
         {{-- 輸入框右邊的相機按鈕：掃 QR 或條碼，內容直接填進這個欄位（見 scanner/_camera）。 --}}
         <div class="input-group">
@@ -36,7 +36,7 @@
         </div>
     </div>
     <div class="col-md-6">
-        <label for="device_category_id" class="form-label">{{ __('devices.form.category') }}</label>
+        <label for="device_category_id" class="form-label">{{ __('devices.form.category') }} <span class="text-danger">*</span></label>
         {{-- 類別下拉選單（必選）。 --}}
         <select id="device_category_id" name="device_category_id" class="form-select @error('device_category_id') is-invalid @enderror" required>
             <option value="">{{ __('devices.form.please_select') }}</option>
@@ -48,7 +48,7 @@
         </select>
     </div>
     <div class="col-md-6">
-        <label for="classroom_id" class="form-label">{{ __('devices.form.classroom') }}</label>
+        <label for="classroom_id" class="form-label">{{ __('devices.form.classroom') }} <span class="text-danger">*</span></label>
         {{-- 所在教室下拉選單（必選），顯示「教室代碼 - 教室名稱」。 --}}
         <select id="classroom_id" name="classroom_id" class="form-select @error('classroom_id') is-invalid @enderror" required>
             <option value="">{{ __('devices.form.please_select') }}</option>
@@ -88,7 +88,7 @@
     </div>
 
     <div class="col-md-4">
-        <label for="status" class="form-label">{{ __('devices.form.status') }}</label>
+        <label for="status" class="form-label">{{ __('devices.form.status') }} <span class="text-danger">*</span></label>
         {{-- 狀態下拉選單：選項來自 Device::STATUSES，顯示名稱用 Device::statusLabel() 轉成中文。 --}}
         @php($statusLocked = isset($device) && ($device->status ?? null) === 'retired')   {{-- 已淘汰是定案：狀態欄鎖住，不能改回其他狀態 --}}
         @if ($statusLocked)

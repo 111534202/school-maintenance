@@ -72,7 +72,7 @@ return [
 
     'confirm' => [
         'disable' => 'Disable this device?',
-        'restore' => 'Restore this disabled device? Its status returns to normal and it appears in the list again.',
+        'restore' => 'Restore this disabled device? Its status returns to normal.',
     ],
 
     'form' => [
@@ -119,8 +119,8 @@ return [
     'flash' => [
         'created' => 'Device added.',
         'updated' => 'Device updated.',
-        'disabled' => 'Device disabled. (To find it again: filter the device list by status "Disabled" and press "Restore".)',
-        'disabled_core' => 'Device disabled. It is a core device, so classroom ":classroom" is closed for reservations. (To reopen: filter the device list by status "Disabled" and press "Restore"; if it was replaced, restore it, untick "Core device", then disable it again.)',
+        'disabled' => 'Device disabled. (It stays in the device list; press "Restore" to undo.)',
+        'disabled_core' => 'Device disabled. It is a core device, so classroom ":classroom" is closed for reservations. (It stays in the device list; press "Restore" to reopen. If it was replaced, restore it, untick "Core device", then disable it again.)',
         'restored' => 'Device restored.',
         'not_disabled' => 'This device is not disabled; nothing to restore.',
     ],

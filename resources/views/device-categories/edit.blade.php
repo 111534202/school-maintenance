@@ -19,7 +19,7 @@
                     {{-- 用隱藏欄位把 POST 偽裝成 PUT（Laravel 的更新慣例）。 --}}
                     @method('PUT')
                     <div class="mb-3">
-                        <label for="name" class="form-label">{{ __('device_categories.form.name') }}</label>
+                        <label for="name" class="form-label">{{ __('device_categories.form.name') }} <span class="text-danger">*</span></label>
                         {{-- old(欄位, 預設值)：驗證失敗導回時帶回剛輸入的；否則顯示目前的類別名稱。 --}}
                         <input type="text" id="name" name="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name', $category->name) }}" required autofocus>
                     </div>

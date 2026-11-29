@@ -208,6 +208,27 @@ class BulkImportTest extends TestCase
 
     // ---------- 權限與安全 ----------
 
+    // 批量匯入改成在對話框裡操作：主檔右下角的按鈕用對話框打開；對話框裡不顯示頁首；
+    // 欄位說明與匯入紀錄整份顯示（data-no-fit，不分頁）；檢查不過的錯誤也留在對話框裡（帶著 modal=1）。
+    public function test_import_opens_in_a_modal_and_stays_there_on_errors(): void
+    {
+        $this->loginAsAnyUser();
+        $this->seedMasters();
+
+        $this->get(route('devices.index'))->assertOk()
+            ->assertSee('href="' . route('imports.index', 'devices') . '" data-modal-frame', false);
+        $this->get(route('users.index'))->assertOk()
+            ->assertSee('href="' . route('imports.index', 'users') . '" data-modal-frame', false);
+
+        $html = $this->get(route('imports.index', ['type' => 'devices', 'modal' => 1]))->assertOk()->getContent();
+        $this->assertStringNotContainsString(__('imports.back'), $html);
+        $this->assertSame(2, substr_count($html, 'class="tb-card tb-card-pad mb-3" data-no-fit') + substr_count($html, 'class="tb-card tb-card-pad" data-no-fit'));
+        $this->get(route('imports.index', 'devices'))->assertSee(__('imports.back'));   // 直接開網址時照舊有頁首
+
+        $this->post(route('imports.confirm', 'devices'), ['token' => 'expired', 'modal' => 1])
+            ->assertRedirect(route('imports.index', ['type' => 'devices', 'modal' => 1]));
+    }
+
     public function test_import_requires_the_matching_master_permission(): void
     {
         $this->actingAs($this->makeItManager());   // 有設備主檔權限、沒有用戶主檔權限

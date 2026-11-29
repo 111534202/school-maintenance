@@ -154,7 +154,5 @@ class RepairCostPurchaseAndMaintenanceTest extends TestCase
         $this->actingAs($user);
         $this->get(route('repair-cost-analysis.export.excel'))->assertOk();
         $this->get(route('repair-cost-analysis.export.excel', ['sections' => ['purchases', 'maintenance'], 'cols' => ['purchases' => [0, 7], 'maintenance' => [0, 7]]]))->assertOk();
-        $this->get(route('repair-cost-analysis.export.pdf'))->assertOk();
-        $this->get(route('repair-cost-analysis.export.pdf', ['sections' => ['purchases'], 'cols' => ['purchases' => [0, 2, 7]]]))->assertOk();
     }
 }

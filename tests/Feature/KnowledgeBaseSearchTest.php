@@ -42,6 +42,18 @@ class KnowledgeBaseSearchTest extends TestCase
             ->assertSee('冷氣沒有冷房效果')->assertDontSee('投影機無法開機');
     }
 
+    // 搜尋改成跟空間申請一樣只有一個搜尋框（沒有分類下拉選單），輸入分類名稱也找得到。
+    public function test_one_search_box_also_finds_categories(): void
+    {
+        $this->actingAs($this->makeUserWithRole('teacher', '教師'));
+
+        $this->get(route('knowledge-base.index'))->assertOk()
+            ->assertSee('id="kb-keyword"', false)
+            ->assertDontSee('id="kb-category"', false);
+        $this->get(route('knowledge-base.index', ['keyword' => '網路']))
+            ->assertOk()->assertSee('教室電腦無法連上網路')->assertDontSee('投影機無法開機');
+    }
+
     public function test_category_filter_and_hidden_drafts(): void
     {
         $this->actingAs($this->makeUserWithRole('teacher', '教師'));

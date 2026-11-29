@@ -100,21 +100,21 @@ class BulkImportController extends Controller
         $stored = Cache::get($this->cacheKey($request, $token));
 
         if (! $stored || $stored['type'] !== $type || ! Storage::disk('local')->exists($stored['path'])) {
-            return redirect()->route('imports.index', $type)->with('error', '預覽已經過期（超過 ' . self::TTL_MINUTES . ' 分鐘），請重新上傳檔案。');
+            return $this->backToIndex($type)->with('error', '預覽已經過期（超過 ' . self::TTL_MINUTES . ' 分鐘），請重新上傳檔案。');
         }
 
         set_time_limit(300);   // 用戶匯入每個密碼都要雜湊，人數多時比較久
 
         [$rows, $fatal] = $importer->parse($stored['path'], 'local');
         if ($fatal) {
-            return redirect()->route('imports.index', $type)->with('error', $fatal);
+            return $this->backToIndex($type)->with('error', $fatal);
         }
         $results = $importer->check($rows);   // 重新檢查：預覽之後資料庫可能又變了
         $okCount = count(array_filter($results, fn ($r) => ! $r['errors']));
         $skipped = count($results) - $okCount;
 
         if ($okCount === 0) {
-            return redirect()->route('imports.index', $type)->with('error', '沒有可以匯入的資料（每一列都有錯誤）。請修正檔案後重新上傳。');
+            return $this->backToIndex($type)->with('error', '沒有可以匯入的資料（每一列都有錯誤）。請修正檔案後重新上傳。');
         }
 
         $batch = $importer->commit($results, $stored['name'], $request->user()->id);
@@ -138,7 +138,7 @@ class BulkImportController extends Controller
             abort(404);
         }
         if ($batch->isUndone()) {
-            return redirect()->route('imports.index', $type)->with('error', '這一批已經復原過了。');
+            return $this->backToIndex($type)->with('error', '這一批已經復原過了。');
         }
 
         $result = DB::transaction(function () use ($importer, $batch) {
@@ -152,7 +152,7 @@ class BulkImportController extends Controller
 
         $message = "已復原這一批匯入：收回 {$result['done']} 筆{$importer->label()}" . ($result['kept'] ? "，另有 {$result['kept']} 筆已有使用紀錄所以保留" : '') . '。';
 
-        return redirect()->route('imports.index', $type)->with('success', $message);
+        return $this->backToIndex($type)->with('success', $message);
     }
 
     /** 依網址上的種類找匯入器，並確認登入者有對應權限；種類不存在就 404。 */
@@ -172,5 +172,14 @@ class BulkImportController extends Controller
     private function cacheKey(Request $request, string $token): string
     {
         return 'bulk-import:' . $request->user()->id . ':' . preg_replace('/[^a-f0-9-]/', '', $token);
+    }
+
+    /**
+     * 回到匯入頁（錯誤、復原之後）：在對話框裡操作時（網址帶 modal=1）要帶著 modal=1，留在對話框裡，
+     * 不然 EmbeddedModal 會把整個頁面換成匯入頁。
+     */
+    private function backToIndex(string $type): \Illuminate\Http\RedirectResponse
+    {
+        return redirect()->route('imports.index', ['type' => $type] + (request()->boolean('modal') ? ['modal' => 1] : []));
     }
 }

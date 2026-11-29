@@ -16,6 +16,8 @@ use Illuminate\Http\Request;   // 這一次瀏覽器送來的請求
  */
 class AuditLogController extends Controller
 {
+    use \App\Http\Controllers\Concerns\ExportsList;   // 列表「匯出 Excel」共用流程（先預覽、勾選欄位與資料）
+
     /** 操作紀錄列表（GET /audit-logs），每頁 30 筆，最新的排最前面。 */
     public function index(Request $request)
     {
@@ -36,7 +38,10 @@ class AuditLogController extends Controller
         // 「對象類型」下拉選單：同理，只列出出現過的類型；沒有對象的紀錄（例如登入）不列入。
         $loggableTypes = AuditLog::query()->select('loggable_type')->whereNotNull('loggable_type')->distinct()->pluck('loggable_type');
 
-        return view('audit-logs.index', compact('logs', 'users', 'actions', 'loggableTypes'));
+        // 右下角「匯出 Excel」預覽視窗：目前篩選條件下的紀錄（最多列 500 筆）。
+        $exportLogs = $this->filteredQuery($request)->limit(500)->get();
+
+        return view('audit-logs.index', compact('logs', 'users', 'actions', 'loggableTypes', 'exportLogs'));
     }
 
     /**
@@ -59,23 +64,14 @@ class AuditLogController extends Controller
             ->orderByDesc('id');  // 編號越大越新，所以由大到小 = 最新在最上面
     }
 
-    /** 匯出操作紀錄（GET /audit-logs/export）：依目前的篩選條件輸出 Excel，單次最多 5000 筆；不含變更內容（可能有敏感資料）。 */
+    /**
+     * 匯出操作紀錄（GET /audit-logs/export）：依目前的篩選條件輸出 Excel，單次最多 5000 筆；不含變更內容（可能有敏感資料）。
+     * 預覽視窗會帶 columns[] 與 ids[]，流程見 ExportsList。
+     */
     public function export(Request $request)
     {
         $request->validate(['date_from' => ['nullable', 'date'], 'date_to' => ['nullable', 'date', ...($request->filled('date_from') ? ['after_or_equal:date_from'] : [])]], ['date_to.after_or_equal' => '結束日期不能早於起始日期。']);
 
-        $rows = $this->filteredQuery($request)->limit(5000)->get()->map(fn (AuditLog $log) => [
-            $log->created_at?->format('Y-m-d H:i:s'),
-            $log->user?->name,
-            AuditLogger::label('audit.actions.' . $log->action, $log->action),
-            $log->loggable_type ? AuditLogger::label('audit.types.' . class_basename($log->loggable_type), class_basename($log->loggable_type)) : null,
-            $log->loggable_id,
-            $log->description,
-        ])->all();
-
-        $file = '操作紀錄-' . now()->format('Ymd-His') . '.xlsx';
-
-        // 先預覽（?preview=1），確認後才下載並寫入操作紀錄。
-        return \App\Support\TableExportResponse::respond($request, '操作紀錄', ['時間', '操作者', '事件', '對象類型', '對象編號', '說明'], $rows, $file, '操作紀錄');
+        return $this->exportList($request, $this->filteredQuery($request), \App\Support\AuditLogExportColumns::class, '操作紀錄', '操作紀錄-', '操作紀錄', 5000);
     }
 }
