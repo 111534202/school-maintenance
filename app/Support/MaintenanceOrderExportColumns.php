@@ -60,9 +60,9 @@ class MaintenanceOrderExportColumns
         return [
             'number' => $o->displayNumber(),
             'device_code' => $o->device?->device_code,
-            'device' => $o->device ? trim(($o->device->category?->name ?? '') . ' ' . $o->device->brand . ' ' . $o->device->model) : null,
+            'device' => $o->device ? trim(($o->device->category->name ?? '') . ' ' . $o->device->brand . ' ' . $o->device->model) : null,
             'category' => $o->categoryName(),
-            'plan' => $o->maintenancePlan?->name ?? ($o->source === MaintenanceOrder::SOURCE_AI ? 'AI 預防保養（無計畫）' : null),
+            'plan' => $o->maintenancePlan->name ?? ($o->source === MaintenanceOrder::SOURCE_AI ? 'AI 預防保養（無計畫）' : null),
             'source' => $o->sourceLabel(),
             'status' => $o->statusLabel()[0],
             'assignee' => $o->assignee?->name,

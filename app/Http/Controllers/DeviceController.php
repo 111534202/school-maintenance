@@ -13,6 +13,7 @@ use App\Models\MaintenanceOrder;
 use App\Models\MaintenancePlan;
 use App\Services\AuditLogger;                     // 共用的操作紀錄寫入工具
 use App\Services\DeviceStatusService;             // 統一處理「設備狀態變更」的服務（會同步教室異常旗標與操作紀錄）
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;                      // 這一次瀏覽器送來的請求
 use Illuminate\Validation\Rule;
 use SimpleSoftwareIO\QrCode\Facades\QrCode;       // 產生 QR Code 圖片的套件
@@ -97,7 +98,11 @@ class DeviceController extends Controller
             ->when($request->filled('device_category_id'), fn ($query) => $query->where('device_category_id', $request->integer('device_category_id')))
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')))
             // ?abnormal=1 只列出異常設備（維修中、已淘汰、停用）；教室主檔的「異常設備」數字會連到這裡。
-            ->when($request->boolean('abnormal'), fn ($query) => $query->abnormal());
+            ->when($request->boolean('abnormal'), fn ($query) => $query->abnormal())
+            // ?hide_disabled=1 不列已停用的設備：教室主檔的設備數字不算停用的，連過來的筆數才會一樣。
+            ->when($request->boolean('hide_disabled'), fn ($query) => $query->whereNull('deleted_at'))
+            // ?in_use=1 只列使用中的設備（不含已停用、已淘汰）；主控台「設備數量」卡片連到這裡，筆數才會和卡片一樣。
+            ->when($request->boolean('in_use'), fn ($query) => $query->whereNull('deleted_at')->where('status', '!=', 'retired'));
     }
 
     /** 顯示新增設備表單（GET /devices/create）。 */
@@ -249,8 +254,12 @@ class DeviceController extends Controller
         return $this->exportList($request, $this->exportQuery($request), DeviceExportColumns::class, '設備清單', '設備清單-', '設備', 5000);
     }
 
-    /** 匯出與預覽共用的查詢：和列表一樣的篩選條件（已停用的設備也包含），依設備編號排序。 */
-    private function exportQuery(Request $request)
+    /**
+     * 匯出與預覽共用的查詢：和列表一樣的篩選條件（已停用的設備也包含），依設備編號排序。
+     *
+     * @return Builder<Device>
+     */
+    private function exportQuery(Request $request): Builder
     {
         $query = Device::withTrashed()->with(['category', 'classroom'])->orderBy('device_code');
         $this->applyFilters($query, $request);

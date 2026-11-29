@@ -30,7 +30,17 @@
             </form>
         </div>
         @if ($errorCount > 0)
-            <div class="alert alert-warning small mt-3 mb-0">{{ __('imports.errors_skipped_hint') }}</div>
+            {{-- 原因直接列在這裡：窄畫面和對話框裡表格會自動換成清單，表格裡的「原因」那一列清單放不進去。 --}}
+            <div class="alert alert-warning small mt-3 mb-0">
+                <div>{{ __('imports.errors_skipped_hint') }}</div>
+                <ul class="mb-0 mt-2 overflow-auto" style="max-height: 9rem">
+                    @foreach ($results as $result)
+                        @if ($result['errors'])
+                            <li>{{ __('imports.error_line', ['line' => $result['line'], 'reason' => implode('；', $result['errors'])]) }}</li>
+                        @endif
+                    @endforeach
+                </ul>
+            </div>
         @endif
     </div>
 

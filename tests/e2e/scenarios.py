@@ -116,6 +116,14 @@ def click_and_wait(page, selector, ms=1500):
     settle(page, ms)
 
 
+def open_import(page):
+    """按清單右下角的「批次匯入」，回傳對話框裡的頁面（之後的上傳、預覽、確認都在這裡面操作）。"""
+    page.click('a:has-text("匯入")')
+    frame = page.frame_locator('.modal.show iframe')
+    frame.locator('input[type=file]').wait_for()
+    return frame
+
+
 def write_temp(name, content):
     path = os.path.join(tempfile.mkdtemp(prefix='e2e_'), name)
     with open(path, 'w', encoding='utf-8', newline='') as handle:
@@ -390,16 +398,15 @@ def bulk_import_devices_and_qr_sheet(browser, base, root):
     with session(browser, base) as (page, errors):
         login(page, 'admin')
         goto(page, '/devices')
-        click_and_wait(page, 'a:has-text("批次匯入")')
-        check('/import/devices' in page.url, '應進到匯入頁')
-        page.set_input_files('input[type=file]', path)
-        click_and_wait(page, 'button:has-text("上傳並預覽")')
-        text = body(page)
+        dialog = open_import(page)
+        dialog.locator('input[type=file]').set_input_files(path)
+        dialog.locator('button:has-text("上傳並預覽")').click()
+        dialog.locator('button:has-text("確認匯入 2 筆")').wait_for()
+        text = dialog.locator('body').inner_text()
         check('可匯入 2 列' in text and '有問題 1 列' in text, '預覽應顯示 2 列可匯入、1 列有問題：' + text[:300])
         check('找不到類別' in text, '應說明錯誤原因')
-        page.click('button:has-text("確認匯入 2 筆")')          # 有錯誤的列會被略過，所以會先跳出確認視窗
-        page.wait_for_selector('#confirmActionDialog[open]')
-        page.click('#confirmActionOk')
+        dialog.locator('button:has-text("確認匯入 2 筆")').click()   # 有錯誤的列會被略過，所以會先跳出確認視窗
+        dialog.locator('#confirmActionOk').click()
         settle(page)
         page.wait_for_timeout(2000)
         check('已匯入 2 筆設備' in body(page), '應顯示匯入成功訊息：' + body(page)[:300])
@@ -423,7 +430,9 @@ def bulk_import_devices_and_qr_sheet(browser, base, root):
         page.wait_for_timeout(2000)
         check('已復原這一批匯入' in body(page), '應顯示復原成功訊息：' + body(page)[:300])
         goto(page, f'/devices?keyword=E2E-{uid}')
-        check(f'E2E-{uid}-001' not in body(page), '復原後設備列表不該再有這批設備')
+        row = page.locator('tr', has_text=f'E2E-{uid}-001').first
+        shown = row.text_content()
+        check('停用' in shown and '還原' in row.inner_html(), '復原後這批設備應以「停用」留在主檔、可以還原：' + shown[:200])
         no_js_errors(errors)
 
 
@@ -438,13 +447,16 @@ def bulk_import_users_forces_password_change(browser, base, root):
     with session(browser, base) as (page, errors):
         login(page, 'admin')
         goto(page, '/users')
-        click_and_wait(page, 'a:has-text("批次匯入")')
-        page.set_input_files('input[type=file]', path)
-        click_and_wait(page, 'button:has-text("上傳並預覽")')
-        text = body(page)
+        dialog = open_import(page)
+        dialog.locator('input[type=file]').set_input_files(path)
+        dialog.locator('button:has-text("上傳並預覽")').click()
+        dialog.locator('button:has-text("確認匯入 1 筆")').wait_for()
+        text = dialog.locator('body').inner_text()
         check('可匯入 1 列' in text, '預覽應有 1 列可匯入：' + text[:300])
-        check('Init-Pass-9999' not in page.content(), '預覽畫面不應顯示初始密碼')
-        click_and_wait(page, 'button:has-text("確認匯入 1 筆")', 2000)
+        check('Init-Pass-9999' not in dialog.locator('html').inner_html(), '預覽畫面不應顯示初始密碼')
+        dialog.locator('button:has-text("確認匯入 1 筆")').click()
+        settle(page)
+        page.wait_for_timeout(2000)
         check('已匯入 1 筆用戶' in body(page), '應顯示匯入成功：' + body(page)[:300])
 
         login(page, account, 'Init-Pass-9999')

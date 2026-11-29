@@ -65,7 +65,13 @@
                 @if (request('abnormal'))
                     <input type="hidden" name="abnormal" value="1">
                 @endif
-                @include('layouts.partials.filter-actions', ['reset' => route('devices.index'), 'fields' => ['keyword', 'classroom_id', 'device_category_id', 'status', 'abnormal']])
+                @if (request('in_use'))
+                    <input type="hidden" name="in_use" value="1">
+                @endif
+                @if (request('hide_disabled'))
+                    <input type="hidden" name="hide_disabled" value="1">
+                @endif
+                @include('layouts.partials.filter-actions', ['reset' => route('devices.index'), 'fields' => ['keyword', 'classroom_id', 'device_category_id', 'status', 'abnormal', 'in_use', 'hide_disabled']])
             </form>
         </div>
     </div>
@@ -75,6 +81,22 @@
         <div class="alert alert-warning py-2 d-flex justify-content-between align-items-center">
             <span><i class="bi bi-exclamation-triangle me-2"></i>{{ __('devices.filter.only_abnormal') }}</span>
             <a class="btn btn-sm btn-outline-secondary" href="{{ route('devices.index', request()->except(['abnormal', 'page'])) }}"><i class="bi bi-x-lg me-1"></i>{{ __('common.buttons.clear_filter') }}</a>
+        </div>
+    @endif
+
+    {{-- 只看使用中設備時的提醒（主控台「設備數量」連過來），並提供清除的連結。 --}}
+    @if (request('in_use'))
+        <div class="alert alert-info py-2 d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-funnel me-2"></i>{{ __('devices.filter.only_in_use') }}</span>
+            <a class="btn btn-sm btn-outline-secondary" href="{{ route('devices.index', request()->except(['in_use', 'page'])) }}"><i class="bi bi-x-lg me-1"></i>{{ __('common.buttons.clear_filter') }}</a>
+        </div>
+    @endif
+
+    {{-- 從教室主檔的設備數字連過來：不列已停用的設備。 --}}
+    @if (request('hide_disabled'))
+        <div class="alert alert-info py-2 d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-funnel me-2"></i>{{ __('devices.filter.without_disabled') }}</span>
+            <a class="btn btn-sm btn-outline-secondary" href="{{ route('devices.index', request()->except(['hide_disabled', 'page'])) }}"><i class="bi bi-x-lg me-1"></i>{{ __('common.buttons.clear_filter') }}</a>
         </div>
     @endif
 

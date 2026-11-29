@@ -46,6 +46,8 @@ return [
         'status' => '狀態',
         'status_all' => '所有狀態',
         'only_abnormal' => '目前只顯示異常設備（維修中、已淘汰、停用）',
+        'without_disabled' => '目前不顯示已停用的設備',
+        'only_in_use' => '目前只顯示使用中的設備（不含已停用、已淘汰）',
     ],
 
     // 表格欄位標題。

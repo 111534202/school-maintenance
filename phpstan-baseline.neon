@@ -607,12 +607,6 @@ parameters:
 			path: app/Http/Controllers/MaintenanceOrderController.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: app/Http/Controllers/MaintenanceOrderController.php
-
-		-
 			message: '#^Method App\\Http\\Controllers\\MajorController\:\:create\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
@@ -829,12 +823,6 @@ parameters:
 			path: app/Http/Controllers/RepairCostAnalysisController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\RepairCostAnalysisController\:\:exportPdf\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Controllers/RepairCostAnalysisController.php
-
-		-
 			message: '#^Method App\\Http\\Controllers\\RepairCostAnalysisController\:\:index\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
@@ -963,12 +951,6 @@ parameters:
 		-
 			message: '#^Method App\\Http\\Controllers\\RepairRequestController\:\:update\(\) has no return type specified\.$#'
 			identifier: missingType.return
-			count: 1
-			path: app/Http/Controllers/RepairRequestController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Http/Controllers/RepairRequestController.php
 

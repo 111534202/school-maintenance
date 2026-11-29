@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * 列表「匯出 Excel」共用的流程（設備、用戶、報修單、空間申請）：
@@ -19,12 +20,14 @@ use Maatwebsite\Excel\Facades\Excel;
 trait ExportsList
 {
     /**
-     * @param  Builder<Model>  $query  已套好權限、搜尋與篩選的查詢
+     * @template TModel of Model
+     *
+     * @param  Builder<TModel>  $query  已套好權限、搜尋與篩選的查詢
      * @param  class-string  $columnsClass  欄位定義（要有 pick() 與 values()，例如 DeviceExportColumns）
      * @param  string  $title  操作紀錄裡的名稱，例如「設備清單」
      * @param  string  $filePrefix  檔名開頭，例如「設備清單-」
      */
-    protected function exportList(Request $request, Builder $query, string $columnsClass, string $title, string $filePrefix, string $sheet, ?int $limit = null)
+    protected function exportList(Request $request, Builder $query, string $columnsClass, string $title, string $filePrefix, string $sheet, ?int $limit = null): BinaryFileResponse
     {
         $request->validate([
             'columns' => ['nullable', 'array'],
@@ -42,7 +45,7 @@ trait ExportsList
 
         $columns = $columnsClass::pick($request->input('columns'));
         $keys = array_keys($columns);
-        $records = $query->get()->map(fn ($model) => $columnsClass::values($model));
+        $records = $query->get()->map(fn (Model $model): array => $columnsClass::values($model));
         $file = $filePrefix . now()->format('Ymd-His') . '.xlsx';
 
         AuditLogger::log('downloaded', null, ['file' => $file, 'rows' => $records->count(), 'columns' => $keys], "匯出{$title} {$file}（" . $records->count() . ' 筆）');

@@ -314,6 +314,27 @@ class DashboardAndNotificationTest extends TestCase
         $response->assertViewHas('classroomTotal', 1);  // 停用的教室不算
         $response->assertSee(htmlspecialchars(route('users.index', ['status' => 'active'])), false);
         $response->assertSee(htmlspecialchars(route('classrooms.index', ['is_active' => 1])), false);
+
+        // 點「設備數量」進去的清單，筆數要和卡片一樣（停用、淘汰的不列）。
+        Device::where('device_code', '!=', 'DEV-OLD')->first()->delete();
+        $this->get(route('dashboard'))->assertViewHas('deviceTotal', 2)
+            ->assertSee(htmlspecialchars(route('devices.index', ['in_use' => 1])), false);
+        $list = $this->get(route('devices.index', ['in_use' => 1]))->assertOk()->assertDontSee('DEV-OLD');
+        $this->assertSame(2, $list->viewData('devices')->total());
+
+        // 教室主檔的設備數字不含停用的：點進去的清單也不列。
+        $room = Device::withTrashed()->where('device_code', 'DEV-OLD')->first()->classroom_id;
+        $this->get(route('classrooms.index'))->assertSee(htmlspecialchars(route('devices.index', ['classroom_id' => $room, 'hide_disabled' => 1])), false);
+        $this->assertSame(
+            Device::where('classroom_id', $room)->count(),
+            $this->get(route('devices.index', ['classroom_id' => $room, 'hide_disabled' => 1]))->viewData('devices')->total(),
+        );
+
+        // 設備狀態圖的數字合計（含停用）要等於設備主檔列出的筆數。
+        $this->assertSame(
+            array_sum(\App\Services\MasterCharts::deviceStatus()['counts']),
+            $this->get(route('devices.index'))->viewData('devices')->total(),
+        );
     }
 
     // 搬進主檔的圖表：設備主檔有設備狀態圖、用戶主檔有身分分布圖，點圖會帶著篩選條件跳回該主檔。

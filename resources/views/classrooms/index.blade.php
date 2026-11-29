@@ -93,14 +93,14 @@
                             <td>{{ $classroom->manager->name ?? __('classrooms.no_value') }}</td>
                             {{-- 設備數：點了跳到設備主檔，只看這間教室的設備。 --}}
                             <td class="text-center">
-                                <a class="text-decoration-none" href="{{ route('devices.index', ['classroom_id' => $classroom->id]) }}"
+                                <a class="text-decoration-none" href="{{ route('devices.index', ['classroom_id' => $classroom->id, 'hide_disabled' => 1]) }}"
                                     title="{{ __('classrooms.links.view_devices') }}">{{ $classroom->devices_count }}</a>
                             </td>
                             {{-- 異常設備數：大於 0 顯示紅色徽章，點了跳到設備主檔，只看這間教室的異常設備；
                                  如果其中有「核心設備」異常（教室被標成設備異常，會影響預約判斷），另外加一個「核心」徽章。 --}}
                             <td class="text-center">
                                 @if ($classroom->abnormal_devices_count > 0)
-                                    <a class="badge tb-pill tb-pill-danger text-decoration-none" href="{{ route('devices.index', ['classroom_id' => $classroom->id, 'abnormal' => 1]) }}"
+                                    <a class="badge tb-pill tb-pill-danger text-decoration-none" href="{{ route('devices.index', ['classroom_id' => $classroom->id, 'abnormal' => 1, 'hide_disabled' => 1]) }}"
                                         title="{{ __('classrooms.links.view_abnormal_devices') }}"><i class="bi bi-exclamation-triangle me-1"></i>{{ $classroom->abnormal_devices_count }}</a>
                                     @if ($classroom->reservation_status === 'abnormal')
                                         <span class="badge tb-pill tb-pill-muted" title="{{ __('classrooms.links.core_abnormal_hint') }}">{{ __('classrooms.core_abnormal') }}</span>

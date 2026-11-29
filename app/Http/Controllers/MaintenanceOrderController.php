@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\AuditLogger;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -101,8 +102,12 @@ class MaintenanceOrderController extends Controller
         return $this->exportList($request, $this->exportQuery($request), MaintenanceOrderExportColumns::class, '保養工單', '保養工單-', '保養工單');
     }
 
-    /** 匯出與預覽共用的查詢：列表的查詢再加上匯出要用到的關聯。 */
-    private function exportQuery(Request $request)
+    /**
+     * 匯出與預覽共用的查詢：列表的查詢再加上匯出要用到的關聯。
+     *
+     * @return Builder<MaintenanceOrder>
+     */
+    private function exportQuery(Request $request): Builder
     {
         return $this->indexQuery($request)->with(['maintenancePlan', 'result.executor', 'deviceCategory', 'device.category', 'assignee']);
     }

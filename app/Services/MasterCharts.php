@@ -46,7 +46,8 @@ class MasterCharts
     /** 設備主檔：設備各狀態的數量（甜甜圈圖），點哪一塊就跳到篩好該狀態的設備主檔。 */
     public static function deviceStatus(): array
     {
-        $counts = Device::query()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+        // withTrashed：停用的設備（軟刪除）也列在設備主檔，圖上的數字要和點進去的筆數一樣。
+        $counts = Device::withTrashed()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
         $rows = collect(Device::STATUSES);
 
         return [

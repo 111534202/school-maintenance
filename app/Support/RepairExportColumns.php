@@ -62,7 +62,7 @@ class RepairExportColumns
             'impact' => self::IMPACT[$r->impact_level] ?? $r->impact_level,
             'class_affected' => $r->is_class_affected ? '是' : '否',
             'device_code' => $r->device?->device_code,
-            'device' => $r->device ? trim(($r->device->category?->name ?? '') . ' ' . $r->device->brand . ' ' . $r->device->model) : null,
+            'device' => $r->device ? trim(($r->device->category->name ?? '') . ' ' . $r->device->brand . ' ' . $r->device->model) : null,
             'device_note' => $r->device_note,
             'location' => $r->locationLabel(),
             'requester' => $r->requester?->name,

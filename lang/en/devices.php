@@ -46,6 +46,8 @@ return [
         'status' => 'Status',
         'status_all' => 'All statuses',
         'only_abnormal' => 'Showing abnormal devices only (under repair, retired, disabled)',
+        'without_disabled' => 'Disabled devices are hidden',
+        'only_in_use' => 'Showing devices in use only (excluding disabled and retired)',
     ],
 
     'table' => [

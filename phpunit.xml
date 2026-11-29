@@ -21,6 +21,8 @@
     </source>
     <!-- 測試時用的環境設定：資料庫改用記憶體中的 SQLite（每次測試都是全新的，不會動到本機真實資料）；信件、快取、登入狀態都改用暫存或假的實作 -->
     <php>
+        <!-- 整套測試在同一個程序裡跑，PHP 預設的 128M 不夠（匯出 Excel 的測試最吃記憶體） -->
+        <ini name="memory_limit" value="512M"/>
         <env name="APP_NAME" value="校園設備維保系統"/>
         <env name="FEATURE_AI_MAINTENANCE" value="true"/>
         <env name="APP_ENV" value="testing"/>

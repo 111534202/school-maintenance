@@ -20,6 +20,7 @@ use App\Services\AuditLogger;                           // 共用的操作紀錄
 use App\Services\RepairAssignmentNotifier;              // 派工後寄通知信的服務
 use App\Services\RepairRequestWorkflow;                 // 報修單狀態轉換規則（誰能從哪個狀態變到哪個狀態）
 use DomainException;                                    // 「違反業務規則」的例外，狀態轉換不合法時由 Workflow 丟出
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;                            // 這一次瀏覽器送來的請求
 use Illuminate\Support\Carbon;                          // 日期處理（新增日期範圍篩選）
 use Illuminate\Support\Facades\Auth;                    // 取得目前登入的人
@@ -162,7 +163,7 @@ class RepairRequestController extends Controller
             return array_values(array_intersect(array_map('trim', explode(',', $request->string('status')->toString())), $valid));
         }
 
-        return $request->boolean('open') ? array_values(RepairRequestStatus::openValues()) : [];
+        return $request->boolean('open') ? RepairRequestStatus::openValues() : [];
     }
 
     /**
@@ -262,8 +263,12 @@ class RepairRequestController extends Controller
         return $this->exportList($request, $this->exportQuery($request), RepairExportColumns::class, '報修單', '報修單-', '報修單');
     }
 
-    /** 匯出與預覽共用的查詢：看板的查詢再加上匯出要用到的關聯。 */
-    private function exportQuery(Request $request)
+    /**
+     * 匯出與預覽共用的查詢：看板的查詢再加上匯出要用到的關聯。
+     *
+     * @return Builder<RepairRequest>
+     */
+    private function exportQuery(Request $request): Builder
     {
         return $this->indexQuery($request)->with(['requester', 'device.category', 'assignedTechnician']);
     }
