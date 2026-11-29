@@ -89,6 +89,8 @@ class DeviceQrSheetTest extends TestCase
         $this->assertStringContainsString('name="status" value="normal"', $modal);
         $this->assertStringContainsString('DEV-OK', $modal);
         $this->assertStringNotContainsString('DEV-OLD', $modal);
+        $this->assertStringContainsString('data-export-total="1"', $modal);   // 總數也只算能印的，不會出現「預覽只列前幾筆」
+        $this->assertStringNotContainsString('預覽只列前', $modal);
     }
 
     // 預覽視窗勾選的設備（ids[]）：只印勾選的。

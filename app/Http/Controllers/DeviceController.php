@@ -66,10 +66,14 @@ class DeviceController extends Controller
         // 右下角「匯出 Excel」預覽視窗：目前篩選條件下的設備（最多列 500 筆）。
         $exportDevices = $this->exportQuery($request)->limit(500)->get();
         // 右下角「列印 QR 貼紙」預覽視窗：同樣的篩選條件，但已停用、已淘汰的設備不印（最多 QR_SHEET_LIMIT 台）。
-        $qrDevices = $exportDevices->reject(fn (Device $device) => $device->trashed() || $device->status === 'retired')->take(self::QR_SHEET_LIMIT)->values();
+        // 總筆數也只算能印的（不含已停用、已淘汰），預覽的「共 N 筆」才會跟清單一致。
+        $qrQuery = Device::with(['category', 'classroom'])->orderBy('device_code')->where('status', '!=', 'retired');
+        $this->applyFilters($qrQuery, $request);
+        $qrTotal = (clone $qrQuery)->count();
+        $qrDevices = $qrQuery->limit(self::QR_SHEET_LIMIT)->get();
         $qrLimit = self::QR_SHEET_LIMIT;
 
-        return view('devices.index', compact('devices', 'classrooms', 'categories', 'chart', 'exportDevices', 'qrDevices', 'qrLimit'));
+        return view('devices.index', compact('devices', 'classrooms', 'categories', 'chart', 'exportDevices', 'qrDevices', 'qrTotal', 'qrLimit'));
     }
 
     /**

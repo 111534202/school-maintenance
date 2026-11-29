@@ -203,7 +203,7 @@
 {{-- 列印 QR 貼紙：跟匯出預覽同一個對話框，只是不選欄位；勾選設備後按「列印」，在新分頁打開貼紙頁（devices.qr-sheet）。 --}}
 @include('layouts.partials.export-preview', [
     'modalId' => 'deviceQrModal', 'title' => __('devices.qr_sheet.button'), 'action' => route('devices.qr-sheet'),
-    'columnsClass' => \App\Support\DeviceQrColumns::class, 'items' => $qrDevices, 'total' => $devices->total(), 'unit' => '台設備',
+    'columnsClass' => \App\Support\DeviceQrColumns::class, 'items' => $qrDevices, 'total' => $qrTotal, 'unit' => '台設備',
     'limit' => $qrLimit, 'showColumns' => false, 'verb' => '列印', 'formTarget' => '_blank',
     'submitLabel' => __('devices.qr_sheet.print'), 'submitIcon' => 'bi-printer', 'submitClass' => 'btn-primary',
 ])
