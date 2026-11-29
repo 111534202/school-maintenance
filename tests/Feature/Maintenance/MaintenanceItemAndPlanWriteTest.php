@@ -265,6 +265,32 @@ class MaintenanceItemAndPlanWriteTest extends TestCase
         $this->assertNotNull($plan->fresh()->device_category_id);
     }
 
+    public function test_updating_a_single_device_plan_does_not_require_a_device_category(): void
+    {
+        // 指定單一設備的計畫：device_id 有值、device_category_id 本來就是 null，編輯表單上這欄位也是空白。
+        $device = $this->makeDevice();
+        $item = $this->item();
+        $plan = MaintenancePlan::create([
+            'name' => '舊計畫',
+            'device_id' => $device->id,
+            'device_category_id' => null,
+            'cycle_days' => 30,
+            'start_date' => '2026-01-01',
+            'next_due_date' => '2026-01-31',
+            'is_active' => true,
+        ]);
+        $plan->maintenanceItems()->sync([$item->id]);
+
+        // 不改設備類別（維持空白），只改保養週期：先前少了 nullable 時這裡會被「設備類別必須是整數」擋下。
+        $this->put(route('maintenance-plans.update', $plan), [
+            'name' => '舊計畫', 'device_category_id' => '', 'cycle_days' => 60, 'start_date' => '2026-01-01', 'item_ids' => [$item->id],
+        ])->assertRedirect(route('maintenance-plans.index'))->assertSessionHas('success');
+
+        $plan->refresh();
+        $this->assertSame(60, $plan->cycle_days);
+        $this->assertNull($plan->device_category_id);
+    }
+
     public function test_the_plan_form_marks_the_device_category_as_required(): void
     {
         $this->get(route('maintenance-plans.create'))->assertOk()->assertSee('請選擇設備類別')->assertDontSee('不指定');
