@@ -6,6 +6,8 @@
 > 四位組員使用同一個 Git Repository，各自使用本機的 MySQL，資料表結構只透過 migration 同步、測試資料只透過 seeder 同步。
 > 不要把 `.env`、`vendor`、`node_modules` 或真實密碼提交到 Git。
 
+**除錯或改功能前，先看 [已定案的規則與決定](docs/已定案的規則與決定.md)。**
+
 ## 功能模組
 
 | 模組 | 說明 | 主要負責 |
