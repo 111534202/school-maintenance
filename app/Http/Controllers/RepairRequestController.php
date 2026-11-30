@@ -447,9 +447,10 @@ class RepairRequestController extends Controller
             'impact_level' => $repairRequest->impact_level,
         ], __('audit.messages.repair_created', ['title' => $repairRequest->title]));
 
-        // 送出後直接進到這張報修單的詳細頁，並顯示「已送出」訊息。
+        // 送出後回到維修案件看板（沒有派工、維修、驗收權限的人，看板就是「我的報修」），顯示「已送出」訊息；
+        // 不再跳到這張報修單的詳細頁（要看的話在看板上點那一列）。
         return redirect()
-            ->route('repairs.show', $repairRequest)
+            ->route('repairs.index')
             ->with('success', __('repair_requests.flash.submitted'));
     }
 

@@ -45,7 +45,7 @@ class RepairRequestBoardFlowTest extends TestCase
         $response = $this->post(route('repairs.store'), $payload);
 
         $repairRequest = RepairRequest::firstWhere('title', 'A101 投影機燈泡燒壞');
-        $response->assertRedirect(route('repairs.show', $repairRequest));
+        $response->assertRedirect(route('repairs.index'));   // 送出報修後回到看板（不跳報修單詳細頁）
         $this->assertCount(1, $repairRequest->attachments);
         Storage::disk('local')->assertExists($repairRequest->attachments->first()->file_path);
     }

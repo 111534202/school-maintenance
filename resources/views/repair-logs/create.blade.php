@@ -58,7 +58,7 @@
                         {{-- 設備真的沒有編號：勾選後不用選設備（設備欄停用並清空），報修單維持沒有設備。 --}}
                         <div class="form-check mt-3">
                             <input class="form-check-input" type="checkbox" id="no_device_code" name="no_device_code" value="1" @checked(old('no_device_code'))>
-                            <label class="form-check-label" for="no_device_code">此設備沒有編號（例如電燈、門窗），不補選設備</label>
+                            <label class="form-check-label" for="no_device_code">此設備沒有編號，不補選設備</label>
                         </div>
                     </div>
                 </div>

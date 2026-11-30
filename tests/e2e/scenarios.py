@@ -72,6 +72,14 @@ def settle(page, wait_ms=0):
         page.wait_for_timeout(wait_ms)
 
 
+
+def new_repair_id(page, title):
+    """送出報修後會回到看板（不跳報修單詳細頁）：用標題搜尋看板，從那一列的連結取出報修單編號。"""
+    goto(page, '/repairs?keyword=' + title)
+    match = re.search(r'/repairs/(\d+)', page.content())
+    check(match, f'看板上應找得到剛送出的報修單「{title}」')
+    return match.group(1)
+
 def goto(page, path, tries=4):
     """開網頁；測試用的 PHP 內建網站偶爾會斷線，所以失敗時重試。"""
     last = None
@@ -194,9 +202,9 @@ def repair_lifecycle(browser, base, root):
         page.fill('input[name="title"]', 'E2E 報修流程測試')
         page.fill('textarea[name="description"]', '開機後沒有畫面')
         click_and_wait(page, 'button:has-text("送出報修")')
-        match = re.search(r'/repairs/(\d+)', page.url)
-        check(match, '送出報修後應進到報修單頁：' + page.url)
-        rid = match.group(1)
+        # 送出後回到看板（教師沒有派工權限，看板就是我的報修），從看板上找到這張報修單的編號。
+        check(re.search(r'/repairs/?(\?|$)', page.url), '送出報修後應回到看板：' + page.url)
+        rid = new_repair_id(page, 'E2E 報修流程測試')
 
         login(page, 'it_manager')
         goto(page, f'/repairs/{rid}')
@@ -663,7 +671,7 @@ def repair_log_max_time_follows_the_clock(browser, base, root):
         page.fill('input[name="title"]', 'E2E 最晚時間測試')
         page.fill('textarea[name="description"]', '測試')
         click_and_wait(page, 'button:has-text("送出報修")')
-        rid = re.search(r'/repairs/(\d+)', page.url).group(1)
+        rid = new_repair_id(page, 'E2E 最晚時間測試')
         # 報修由有派工權限的人手動派給維修人員。
         goto(page, f'/repairs/{rid}')
         page.select_option('select[name="assigned_to"]', label='維修人員')

@@ -56,7 +56,17 @@ class AssignRepairRequestRequest extends FormRequest
             ],
             // 預計處理時間：可以不填；有填就必須是正確的日期時間格式。
             // 上限 2037 年：資料庫的時間欄位超過 2038 年會寫入失敗（整頁 500），先在這裡擋下並說明。
-            'scheduled_at' => ['nullable', 'date', 'after:1971-01-01', 'after_or_equal:' . $submittedAt, 'before:2038-01-01'],
+            // 也不能早於「選擇的當下」（以分鐘為單位）：選了過去的時間，一送出就變成逾時。
+            // 重新指派時沒有改原本的預計時間（就算已經過了）可以照樣送出，只換維修人員。
+            'scheduled_at' => ['nullable', 'date', 'after:1971-01-01', 'after_or_equal:' . $submittedAt, 'before:2038-01-01',
+                function (string $attribute, mixed $value, \Closure $fail) {
+                    $current = $this->route('repair_request')?->scheduled_at?->format('Y-m-d H:i');
+                    $picked = strtotime((string) $value) ? date('Y-m-d H:i', strtotime((string) $value)) : null;
+                    if ($picked !== null && $picked !== $current && $picked < now()->format('Y-m-d H:i')) {
+                        $fail('預計處理時間不能早於現在（' . now()->format('Y-m-d H:i') . '），不然一送出就會逾時。');
+                    }
+                },
+            ],
         ];
     }
 

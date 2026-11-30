@@ -88,7 +88,7 @@ class RepairRequestFlowTest extends TestCase
         $response = $this->post(route('repairs.store'), $payload);
 
         $repairRequest = RepairRequest::firstWhere('title', '教室冷氣完全不冷');
-        $response->assertRedirect(route('repairs.show', $repairRequest));
+        $response->assertRedirect(route('repairs.index'));   // 送出報修後回到看板（不跳報修單詳細頁）
         $this->assertDatabaseHas('repair_requests', [
             'title' => '教室冷氣完全不冷',
             'impact_level' => 'high',
@@ -262,7 +262,7 @@ class RepairRequestFlowTest extends TestCase
         ]);
 
         $repairRequest = RepairRequest::firstWhere('title', 'A101 投影機故障');
-        $response->assertRedirect(route('repairs.show', $repairRequest));
+        $response->assertRedirect(route('repairs.index'));   // 送出報修後回到看板（不跳報修單詳細頁）
         $this->assertSame($device->id, $repairRequest->device_id);
         $this->assertNotNull($repairRequest->requester_id);
     }

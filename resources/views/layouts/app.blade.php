@@ -1058,6 +1058,17 @@
                     // 疊上去的一層送出成功、要回到上一層的頁面（例如報修案件裡「填寫維修紀錄」送出後回到案件）：
                     // 留在對話框裡，回到上一層並重新載入（成功訊息會顯示在那一層），不換整頁。
                     if (backToPreviousLayer(done, true)) return;
+                    // 對話框裡的報修單（或同一類的頁面）送出成功、要跳到同一類的另一頁（例如修改報修單→報修單、
+                    // 指派維修人員→報修單）：就在對話框裡顯示那一頁（成功訊息也在對話框裡），不換整頁；
+                    // 關掉對話框時再重新整理下面的列表（changed）。回到目前這個列表頁的話照舊重新整理列表。
+                    var shown = new URL(frame.src, window.location.href);
+                    var firstSegment = function (u) { return u.pathname.split('/')[1] || ''; };
+                    if (done.pathname !== window.location.pathname && firstSegment(done) !== '' && firstSegment(done) === firstSegment(shown)) {
+                        done.searchParams.set('modal', '1');
+                        changed = true;
+                        frame.src = done.href;
+                        return;
+                    }
                     // 回到同一個列表頁（例如在預約列表審核完）：保留目前的篩選（?status=pending）。
                     if (done.pathname === window.location.pathname && !done.search) done.search = window.location.search;
                     window.location.href = done.href;
