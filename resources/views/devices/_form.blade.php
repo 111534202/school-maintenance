@@ -6,6 +6,9 @@
 {{-- @isset：有傳 $device 進來（= 編輯）才加上 @method('PUT')，把 POST 偽裝成 PUT。 --}}
 @isset($device)
     @method('PUT')
+    {{-- 開頁當下的狀態與核心旗標：儲存時用來分辨「使用者有改」還是「畫面是舊的」（見 DeviceController::update）。 --}}
+    <input type="hidden" name="original_status" value="{{ old('original_status', $device->status) }}">
+    <input type="hidden" name="original_is_core" value="{{ old('original_is_core', (int) $device->is_core) }}">
 @endisset
 
 <div class="card shadow-sm">

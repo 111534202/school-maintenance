@@ -112,6 +112,8 @@ class RepairLogController extends Controller
                             'classroom_id' => $lockedRequest->classroom_id ?? $device->classroom_id,
                         ]);
                         AuditLogger::log('updated', $lockedRequest, ['device_id' => ['old' => null, 'new' => $device->id]], '維修人員補上報修單的設備：' . $device->device_code);
+                        // 這張單開始處理時還沒有設備，現在補上了：照一般流程標成維修中（核心設備的教室一併暫停預約）。
+                        app(\App\Services\DeviceStatusSync::class)->markUnderRepair($lockedRequest);
                     } elseif (! empty($validated['no_device_code'])) {
                         AuditLogger::log('updated', $lockedRequest, [], '維修人員確認這張報修單的設備沒有編號（不補選設備）');
                     }

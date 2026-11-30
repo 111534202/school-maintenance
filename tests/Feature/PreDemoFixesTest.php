@@ -37,7 +37,7 @@ class PreDemoFixesTest extends TestCase
         }
 
         $plans = MaintenancePlan::with(['device', 'maintenanceItems'])->get();
-        $this->assertCount(9, $plans);   // 4 筆一般示範計畫 + 5 筆 AI 測試資料的月檢計畫
+        $this->assertCount(9, $plans);   // 4 筆一般示範計畫 + 5 筆有保養歷史的每月保養
         foreach ($plans as $plan) {
             $this->assertNotEmpty($plan->maintenanceItems, $plan->name);
             if ($plan->device_id !== null) {

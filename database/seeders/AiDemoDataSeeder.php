@@ -99,7 +99,7 @@ class AiDemoDataSeeder extends Seeder
     private function seedHistoryForDevice(Device $device, string $pattern): MaintenancePlan
     {
         $plan = MaintenancePlan::updateOrCreate(
-            ['name' => 'AI 測試資料：'.$device->device_code.' 月檢計畫'],
+            ['name' => $device->device_code.' 每月保養'],
             [
                 'device_id' => $device->id,
                 'device_category_id' => $device->device_category_id,
@@ -152,7 +152,7 @@ class AiDemoDataSeeder extends Seeder
                     'result' => $isNg ? MaintenanceResult::RESULT_NG : MaintenanceResult::RESULT_OK,
                     'executed_at' => $scheduledDate->copy()->addHours(10),
                     'note' => $isNg
-                        ? '工程實作：AI 測試資料集刻意安排的異常紀錄，用於展示風險評分。'
+                        ? '檢查發現運作異常，需追蹤處理。'
                         : null,
                     'ng_conversion_status' => $isNg ? MaintenanceResult::NG_CONVERSION_PENDING : null,
                 ]

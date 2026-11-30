@@ -263,7 +263,16 @@ class RepairRequestWorkflow
         // 同樣先檢查合法性，再寫退回原因，避免「畫面說失敗、原因卻被偷偷改掉」。
         return DB::transaction(function () use ($repairRequest, $reason) {
             $this->lockCurrent($repairRequest);
-            $this->assertCanTransition($repairRequest, RepairRequestStatus::InProgress);
+
+            // 轉換表裡「已派工」也能轉成「處理中」（那是「開始處理」），所以這裡要明確限定：只有待驗收的案件能退回。
+            if ($repairRequest->status !== RepairRequestStatus::PendingReview) {
+                throw new DomainException(
+                    __('repair_requests.errors.invalid_transition', [
+                        'from' => $repairRequest->status->label(),
+                        'to' => RepairRequestStatus::InProgress->label(),
+                    ])
+                );
+            }
 
             $repairRequest->rejection_reason = $reason;   // 記下退回原因（覆蓋成最新一次）
             $repairRequest->save();

@@ -179,6 +179,20 @@ class DeviceController extends Controller
         $newIsCore = $request->boolean('is_core');
         unset($data['status'], $data['is_core']);
 
+        // 編輯頁可能是舊的（開著頁面的期間，設備因報修、驗收而改了狀態）。
+        // 使用者沒改狀態（和開頁時一樣）→ 沿用資料庫現在的值，不蓋回去；使用者有改但狀態也已經變了 → 請他重新開啟再改。
+        $original = $request->input('original_status');
+        if (is_string($original) && $original !== '') {
+            if ($newStatus === $original) {
+                $newStatus = $device->status;
+            } elseif ($device->status !== $original) {
+                return back()->withInput()->withErrors(['status' => '這台設備的狀態剛剛已經變成「' . Device::statusLabel($device->status) . '」，請重新開啟編輯頁再修改。']);
+            }
+        }
+        if ($request->has('original_is_core') && $newIsCore === $request->boolean('original_is_core')) {
+            $newIsCore = $device->is_core;
+        }
+
         // 還有沒結案的報修單時，不能把狀態從「維修中／已淘汰／停用」直接改回「正常」（要先把報修單處理完）。
         if ($newStatus === 'normal' && $device->status !== 'normal'
             && $device->repairRequests()->whereIn('status', RepairRequestStatus::openValues())->exists()) {

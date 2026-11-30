@@ -293,8 +293,10 @@ class RepairRequestController extends Controller
         }
 
         // 網址有帶 ?device=設備編號 → 找出那台設備（連同類別、教室），表單會自動帶入設備資訊。
-        if (request()->filled('device')) {
-            $device = Device::with(['category', 'classroom'])->find(request()->integer('device'));
+        // 送出失敗（漏填欄位等）導回表單時，用剛才送出的 device_id，掃到的設備才不會消失。
+        $deviceId = request()->filled('device') ? request()->integer('device') : (int) old('device_id');
+        if ($deviceId > 0) {
+            $device = Device::with(['category', 'classroom'])->find($deviceId);
             // 已淘汰的設備不能報修：不帶入設備，並在頁面上說明原因。
             if ($device?->status === 'retired') {
                 session()->now('error', "設備 {$device->device_code} 已淘汰，無法報修。");

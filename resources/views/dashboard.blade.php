@@ -15,7 +15,7 @@
     // 數字卡片清單：標題、數字、單位、圖示、顏色、點擊後要跳去的網址、右下角的備註文字。前三張（報修）所有人都看得到。
     $cards = [
         ['label' => __('dashboard.cards.open_repairs'), 'value' => $openCount, 'unit' => __('dashboard.cards.unit_repairs'), 'icon' => 'bi-tools', 'color' => 'primary', 'url' => route('repairs.index', ['open' => 1]), 'note' => null],
-	    ['label' => __('dashboard.cards.monthly_repairs'), 'value' => $monthlyRepairCount, 'unit' => __('dashboard.cards.unit_repairs'), 'icon' => 'bi-calendar-month', 'color' => 'info', 'url' => route('repairs.index', ['created_from' => now()->startOfMonth()->toDateString(), 'created_to' => now()->endOfMonth()->toDateString()]), 'note' => null],
+	    ['label' => __('dashboard.cards.monthly_repairs'), 'value' => $monthlyRepairCount, 'unit' => __('dashboard.cards.unit_repairs'), 'icon' => 'bi-calendar3', 'color' => 'info', 'url' => route('repairs.index', ['created_from' => now()->startOfMonth()->toDateString(), 'created_to' => now()->endOfMonth()->toDateString()]), 'note' => null],
         [
             'label' => __('dashboard.cards.average_repair_hours'),
             'value' => $averageRepairHours !== null
