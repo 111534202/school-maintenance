@@ -191,7 +191,9 @@ class PartController extends Controller
             ->map(fn ($usage) => [
                 'source' => '報修',
                 'reference' => $usage->repairLog?->repairRequest,
-                'link' => $usage->repairLog?->repair_request_id ? route('repairs.show', $usage->repairLog->repair_request_id) : null,
+                // 打不開那張報修單的人只顯示編號，不給連結。
+                'link' => $usage->repairLog?->repairRequest && auth()->user()?->can('view', $usage->repairLog->repairRequest)
+                    ? route('repairs.show', $usage->repairLog->repairRequest) : null,
                 'reference_label' => $usage->repairLog?->repair_request_id ? '報修單 #' . $usage->repairLog->repair_request_id : '—',
                 'status' => $usage->repairLog?->repairRequest?->status?->label(),
                 'used_at' => $usage->repairLog?->started_at ?? $usage->created_at,

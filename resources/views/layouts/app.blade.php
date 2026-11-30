@@ -141,11 +141,12 @@
                         </ul>
                     </div>
 
-                    <span class="text-light tb-nav-user d-none d-sm-inline">
-                        {{ Auth::user()->name }}｜{{ Auth::user()->role->name ?? '尚未指派角色' }}
-                    </span>
+                    {{-- 點姓名（手機點人像圖示）可以改自己的密碼。 --}}
+                    <a href="{{ route('password.change') }}" class="text-light text-decoration-none tb-nav-user d-none d-sm-inline" title="修改密碼" data-change-password>
+                        {{ Auth::user()->name }}｜{{ Auth::user()->role->name ?? '尚未指派角色' }}<i class="bi bi-key ms-1" aria-hidden="true"></i>
+                    </a>
                     {{-- 手機寬度放不下姓名文字，改顯示人像圖示，長按/滑過仍可看到姓名與角色。 --}}
-                    <i class="bi bi-person-circle text-light fs-5 d-sm-none" title="{{ Auth::user()->name }}｜{{ Auth::user()->role->name ?? '尚未指派角色' }}"></i>
+                    <a href="{{ route('password.change') }}" class="text-light d-sm-none" title="{{ Auth::user()->name }}｜{{ Auth::user()->role->name ?? '尚未指派角色' }}（修改密碼）" aria-label="修改密碼"><i class="bi bi-person-circle fs-5"></i></a>
                     {{-- 登出按鈕其實是一個送出 POST 的表單（登出是「動作」，不能用一般連結）。 --}}
                     <form method="POST" action="{{ route('logout') }}">
                         {{-- 表單防偽 token（CSRF）：Laravel 要求所有 POST 表單都要有，沒有會被擋下（錯誤 419）。 --}}

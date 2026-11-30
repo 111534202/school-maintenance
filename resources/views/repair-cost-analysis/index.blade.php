@@ -203,7 +203,7 @@
                                 @endphp
 
                                 {{-- 點這一列換頁到那張維修案件（跟下面報廢明細點一列到零件履歷一樣）。 --}}
-                                <tr @if ($repairRequest) data-href="{{ route('repairs.show', $repairRequest) }}" @endif>
+                                <tr @if ($repairRequest && auth()->user()->can('view', $repairRequest)) data-href="{{ route('repairs.show', $repairRequest) }}" @endif>
                                     <td class="tb-num text-nowrap">
                                         {{ $usage->repairLog?->created_at?->format('Y-m-d') ?? '—' }}
                                     </td>

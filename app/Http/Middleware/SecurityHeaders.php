@@ -13,13 +13,20 @@ use Symfony\Component\HttpFoundation\Response;
  * - Referrer-Policy：連到別的網站時，只告訴對方「來自哪個網站」，不洩漏完整網址。
  * - Permissions-Policy：只有本站可以用相機（掃描 QR／條碼要用），麥克風與定位一律不開放。
  * - Strict-Transport-Security：只在 https 連線時加，要求瀏覽器之後都用 https。
- * 已經由別處設好的標頭（例如附件下載）不會被覆蓋。
+ * - Cache-Control no-store：登入者看到的所有回應（含下載）都不讓瀏覽器保存。
+ * 除了 Cache-Control，已經由別處設好的標頭（例如附件下載）不會被覆蓋。
  */
 class SecurityHeaders
 {
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
+
+        // 登入後的內容不讓瀏覽器保存：登出後按「上一頁」要重新向伺服器要（這時已經登出，會被帶到登入頁），不能顯示剛才的畫面。
+        // Laravel 預設的 no-cache 只是「使用前先確認」，按上一頁時瀏覽器仍會直接拿舊畫面出來，所以要用 no-store。
+        if ($request->user() !== null) {
+            $response->headers->set('Cache-Control', 'no-store, private');
+        }
 
         $headers = [
             'X-Frame-Options' => 'SAMEORIGIN',

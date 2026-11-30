@@ -174,6 +174,9 @@ class RetiredDeviceCleanupTest extends TestCase
 
     public function test_aborted_orders_are_not_unfinished_and_not_in_the_completion_rate(): void
     {
+        // 固定在月中：測試用的 SQLite 把日期存成含時間的文字，月底那天會被「本月」範圍排除（正式的 MySQL 是 date 欄位，沒有這個問題）。
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-11-15 10:00'));
+
         $device = $this->device('DEV-RATE', 'retired');
         MaintenanceOrder::factory()->create(['maintenance_plan_id' => null, 'device_id' => $device->id, 'status' => MaintenanceOrder::STATUS_ABORTED, 'scheduled_date' => now()->toDateString()]);
         MaintenanceOrder::factory()->create(['maintenance_plan_id' => null, 'device_id' => $device->id, 'status' => MaintenanceOrder::STATUS_COMPLETED, 'scheduled_date' => now()->toDateString()]);

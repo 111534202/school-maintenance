@@ -42,7 +42,7 @@ class LoginController extends Controller
         // 帳號欄位與密碼欄位都必須有填，沒填會導回表單並顯示錯誤。
         $input = $request->validate([
             'login' => ['required', 'string'],
-            'password' => ['required'],
+            'password' => ['required', 'string'],   // 只收文字：送陣列等格式直接退回，不能讓它走到密碼比對
         ], [
             'email.required' => '請輸入帳號 Email。',
             'email.email' => '帳號 Email 格式不正確。',

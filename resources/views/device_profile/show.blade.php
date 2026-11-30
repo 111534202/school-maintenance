@@ -204,7 +204,11 @@
                 <div class="list-group-item">
                     <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
                         <div>
-                            <a href="{{ route('repairs.show', $repair) }}" class="fw-semibold">#{{ $repair->id }} {{ $repair->title }}</a>
+                            @can('view', $repair)
+                                <a href="{{ route('repairs.show', $repair) }}" class="fw-semibold">#{{ $repair->id }} {{ $repair->title }}</a>
+                            @else
+                                <span class="fw-semibold">#{{ $repair->id }} {{ $repair->title }}</span>
+                            @endcan
                             <span class="badge text-bg-{{ $statusColor }} ms-1">{{ $repair->status->label() }}</span>
                             <span class="badge text-bg-light border ms-1">影響：{{ $impactText }}</span>
                             @if ($ngSource)

@@ -74,6 +74,16 @@ class MaintenanceResult extends Model
         return $this->belongsTo(User::class, 'executed_by');
     }
 
+    /**
+     * 保養 NG 轉出的報修單；已取消（軟刪除）的查不到。
+     *
+     * @return BelongsTo<RepairRequest, $this>
+     */
+    public function repairRequest(): BelongsTo
+    {
+        return $this->belongsTo(RepairRequest::class);
+    }
+
     /** 這次保養用掉的零件（保養用料明細）。 */
     /**
      * 這筆保養結果的附件（保養前後照片等），跟報修共用同一張 attachments 資料表與上傳服務。

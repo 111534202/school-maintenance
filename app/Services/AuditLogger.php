@@ -39,8 +39,18 @@ class AuditLogger
             'loggable_type' => $subject?->getMorphClass(),     // 對象的類型（類別名稱）；沒有對象就是 null
             'loggable_id' => $subject?->getKey(),              // 對象的編號（主鍵）
             'changes' => $changes ?: null,                     // 空陣列存成 null，不佔空間
-            'description' => $description ?? self::describe($action, $subject),   // 沒給說明就自動產生
+            'description' => self::fit($description ?? self::describe($action, $subject)),   // 沒給說明就自動產生
         ]);
+    }
+
+    /** 說明欄最多 255 字：超過就截斷加「…」。標題或名稱很長時不能讓整個操作失敗。 */
+    private static function fit(?string $description): ?string
+    {
+        if ($description === null || mb_strlen($description) <= 255) {
+            return $description;
+        }
+
+        return mb_substr($description, 0, 254) . '…';
     }
 
     /** 自動產生說明：「新增 用戶「王小明」」。事件與對象類型的中英文名稱在 lang 資料夾底下各語言的 audit.php。 */

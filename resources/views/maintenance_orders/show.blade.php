@@ -142,8 +142,9 @@
                                 @endcan
                             @elseif ($maintenanceOrder->result->ng_conversion_status === \App\Models\MaintenanceResult::NG_CONVERSION_CONVERTED)
                                 <span class="badge text-bg-success">已轉報修</span>
-                                @if (\Illuminate\Support\Facades\Route::has('repairs.show'))
-                                    <a href="{{ route('repairs.show', $maintenanceOrder->result->repair_request_id) }}">報修單 #{{ $maintenanceOrder->result->repair_request_id }}</a>
+                                {{-- 看不到這張報修單的人（例如沒被指派的維修人員）只顯示編號，不給點了會被擋的連結。 --}}
+                                @if ($maintenanceOrder->result->repairRequest && auth()->user()->can('view', $maintenanceOrder->result->repairRequest))
+                                    <a href="{{ route('repairs.show', $maintenanceOrder->result->repairRequest) }}">報修單 #{{ $maintenanceOrder->result->repair_request_id }}</a>
                                 @else
                                     報修單 #{{ $maintenanceOrder->result->repair_request_id }}
                                 @endif

@@ -25,6 +25,18 @@ class SecurityHeadersTest extends TestCase
         $this->actingAs($this->loginAsAnyUser())->get(route('dashboard'))->assertHeader('X-Frame-Options', 'SAMEORIGIN');
     }
 
+    // 登出後按「上一頁」不能看到剛才的畫面：登入後的回應要叫瀏覽器不要保存（no-store）；沒登入的頁面不需要。
+    public function test_signed_in_pages_are_not_stored_by_the_browser(): void
+    {
+        $this->assertStringNotContainsString('no-store', (string) $this->get('/login')->headers->get('Cache-Control'));
+
+        $this->actingAs($this->loginAsAnyUser());
+        foreach ([route('dashboard'), route('users.index'), route('devices.index')] as $url) {
+            $response = $this->get($url)->assertOk();
+            $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'), $url);
+        }
+    }
+
     public function test_hsts_only_on_https(): void
     {
         $this->get('/login')->assertHeaderMissing('Strict-Transport-Security');

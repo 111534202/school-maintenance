@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Classroom;
 use App\Models\Device;
+use App\Models\MaintenanceItem;
 use App\Models\MaintenanceOrder;
 use App\Models\MaintenancePlan;
 use App\Models\MaintenanceResult;
@@ -107,6 +108,11 @@ class AiDemoDataSeeder extends Seeder
                 'next_due_date' => Carbon::now()->addMonth()->startOfMonth()->addDays(4),
                 'is_active' => true,
             ]
+        );
+
+        // 這幾台都是桌上型電腦，掛上對應的保養項目（項目不影響風險分數，只是讓清單看得懂這個計畫在檢查什麼）。
+        $plan->maintenanceItems()->sync(
+            MaintenanceItem::whereIn('name', ['系統更新與防毒掃描', '散熱風扇與灰塵清理', '外觀清潔'])->pluck('id')->all()
         );
 
         $results = str_split($pattern);
