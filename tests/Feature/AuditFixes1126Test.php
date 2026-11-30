@@ -117,6 +117,7 @@ class AuditFixes1126Test extends TestCase
         app(RepairRequestWorkflow::class)->start($repair);
         $part = Part::create(['name' => '零件', 'specification' => 'x', 'unit_price' => 100, 'current_stock' => 10, 'safety_stock' => 1]);
         $this->post(route('repair-logs.store', $repair), [
+            'no_device_code' => 1,   // 報修單沒有設備：勾「此設備沒有編號」（維修紀錄的設備規則）
             'cause' => '原因', 'resolution' => '處理', 'started_at' => '2026-10-12T09:00', 'ended_at' => '2026-10-12T10:00',
             'part_usages' => [['part_id' => $part->id, 'quantity' => 2]],
         ])->assertSessionHasNoErrors();

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\RepairRequestStatus;
 use App\Http\Requests\StoreRepairLogRequest;
+use App\Models\Device;
 use App\Models\Part;
 use App\Models\RepairRequest;
 use App\Services\AttachmentUploader;
@@ -40,9 +41,15 @@ class RepairLogController extends Controller
             ->orderBy('id')
             ->get();
 
+        // 報修時沒有設備：列出可以選的設備（不含已淘汰；停用的是軟刪除，本來就不在），報修教室的設備排在前面。
+        $devices = $repairRequest->device_id === null
+            ? Device::query()->with(['category', 'classroom'])->where('status', '<>', 'retired')
+                ->orderByRaw('classroom_id = ? desc', [$repairRequest->classroom_id ?? 0])->orderBy('device_code')->get()
+            : collect();
+
         return view(
             'repair-logs.create',
-            compact('repairRequest', 'parts')
+            compact('repairRequest', 'parts', 'devices')
         );
     }
 
@@ -94,6 +101,21 @@ class RepairLogController extends Controller
                     $lockedRequest,
                     RepairRequestStatus::PendingReview
                 );
+
+                // 報修時沒有設備：維修人員補選了設備就記到報修單上（教室沒填的話一起帶上設備所在的教室）；
+                // 勾了「此設備沒有編號」就維持沒有設備，並在操作紀錄留一筆說明。
+                if ($lockedRequest->device_id === null) {
+                    if (! empty($validated['device_id'])) {
+                        $device = Device::query()->findOrFail((int) $validated['device_id']);
+                        $lockedRequest->update([
+                            'device_id' => $device->id,
+                            'classroom_id' => $lockedRequest->classroom_id ?? $device->classroom_id,
+                        ]);
+                        AuditLogger::log('updated', $lockedRequest, ['device_id' => ['old' => null, 'new' => $device->id]], '維修人員補上報修單的設備：' . $device->device_code);
+                    } elseif (! empty($validated['no_device_code'])) {
+                        AuditLogger::log('updated', $lockedRequest, [], '維修人員確認這張報修單的設備沒有編號（不補選設備）');
+                    }
+                }
 
                 // 建立維修紀錄。
                 $repairLog = $createdLog = $lockedRequest->repairLogs()->create([

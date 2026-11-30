@@ -258,6 +258,7 @@ protected function setUp(): void
         [$techA, $techB] = $this->twoTechniciansAndTwoTeachers();
         $case = RepairRequest::factory()->create(['status' => 'in_progress', 'assigned_to' => $techA->id, 'created_at' => now()->subDay()]);
         $payload = [
+            'no_device_code' => 1,   // 報修單沒有設備：勾「此設備沒有編號」（維修紀錄的設備規則）
             'cause' => '原因', 'resolution' => '處置',
             'started_at' => now()->subHour()->format('Y-m-d\TH:i'), 'ended_at' => now()->format('Y-m-d\TH:i'),
         ];

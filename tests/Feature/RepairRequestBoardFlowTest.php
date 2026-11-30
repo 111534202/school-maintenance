@@ -76,6 +76,7 @@ class RepairRequestBoardFlowTest extends TestCase
         // 填寫維修紀錄（時間往後推一小時：維修時間不能早於報修送出的時間）
         $this->travelTo(now()->addHour());
         $response = $this->post(route('repair-logs.store', $repairRequest), [
+            'no_device_code' => 1,   // 報修單沒有設備：勾「此設備沒有編號」（維修紀錄的設備規則）
             'cause' => '燈泡使用超過壽命',
             'resolution' => '更換新燈泡並測試投影正常',
             'started_at' => now()->subHour()->format('Y-m-d\TH:i'),
@@ -137,6 +138,7 @@ class RepairRequestBoardFlowTest extends TestCase
         $repairRequest = RepairRequest::factory()->create(['status' => 'pending_review', 'created_at' => now()->subDay()]);
 
         $response = $this->post(route('repair-logs.store', $repairRequest), [
+            'no_device_code' => 1,   // 報修單沒有設備：勾「此設備沒有編號」（維修紀錄的設備規則）
             'cause' => '重複送出測試',
             'resolution' => '不應該被寫入',
             'started_at' => now()->subHour()->format('Y-m-d\TH:i'),
@@ -349,6 +351,7 @@ class RepairRequestBoardFlowTest extends TestCase
         $repairRequest = RepairRequest::factory()->create(['status' => 'in_progress', 'created_at' => now()->subDay()]);
 
         $response = $this->post(route('repair-logs.store', $repairRequest), [
+            'no_device_code' => 1,   // 報修單沒有設備：勾「此設備沒有編號」（維修紀錄的設備規則）
             'cause' => '風扇葉片變形產生異音',
             'resolution' => '更換風扇並錄影確認運轉恢復正常',
             'parts_used_note' => '投影機散熱風扇 x1',

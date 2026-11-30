@@ -120,7 +120,7 @@ class RetiredDeviceCleanupTest extends TestCase
         $this->actingAs($admin)->post(route('repairs.reassign', $repair), ['assigned_to' => $technician->id])->assertSessionHas('error');
         $this->actingAs($admin)->post(route('repairs.start', $repair))->assertSessionHas('error');
         $this->actingAs($admin)->get(route('repair-logs.create', $repair))->assertRedirect()->assertSessionHas('error');
-        $this->actingAs($admin)->post(route('repair-logs.store', $repair), ['cause' => '不該寫入', 'resolution' => '不該寫入', 'started_at' => now()->subHour()->format('Y-m-d H:i'), 'ended_at' => now()->format('Y-m-d H:i')])->assertSessionHas('error');
+        $this->actingAs($admin)->post(route('repair-logs.store', $repair), ['cause' => '不該寫入', 'resolution' => '不該寫入', 'no_device_code' => 1, 'started_at' => now()->subHour()->format('Y-m-d H:i'), 'ended_at' => now()->format('Y-m-d H:i')])->assertSessionHas('error');
         $this->assertSame(0, RepairLog::count());
         $this->actingAs($admin)->post(route('repairs.complete', $repair))->assertSessionHas('error');
         $this->actingAs($admin)->post(route('repairs.reject', $repair), ['rejection_reason' => '不行'])->assertSessionHas('error');

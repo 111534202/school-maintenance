@@ -133,6 +133,7 @@ class AuditLogTest extends TestCase
 
         $this->travelTo(now()->addHours(2));   // 維修時間不能早於報修送出的時間
         $this->post(route('repair-logs.store', $case), [
+            'no_device_code' => 1,   // 報修單沒有設備：勾「此設備沒有編號」（維修紀錄的設備規則）
             'cause' => '燈泡壞了', 'resolution' => '換新燈泡',
             'started_at' => now()->subHours(2)->format('Y-m-d\TH:i'), 'ended_at' => now()->format('Y-m-d\TH:i'),
         ]);

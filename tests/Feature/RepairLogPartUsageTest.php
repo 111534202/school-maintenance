@@ -62,6 +62,7 @@ class RepairLogPartUsageTest extends TestCase
     private function validPayload(array $overrides = []): array
     {
         return array_replace([
+            'no_device_code' => 1,   // 報修單沒有設備：勾「此設備沒有編號」（維修紀錄的設備規則）
             'cause' => '測試故障原因',
             'resolution' => '測試維修處理方式',
             'started_at' => '2026-10-12T09:00',

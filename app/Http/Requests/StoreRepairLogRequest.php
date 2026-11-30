@@ -41,6 +41,16 @@ class StoreRepairLogRequest extends FormRequest
                 'before_or_equal:now',
             ],
 
+            // 報修時沒有設備：維修人員要補選維修的設備；設備真的沒有編號（例如電燈、門窗）時，改勾「此設備沒有編號」確認。
+            // 兩個都沒填就擋下來；有選設備就以設備為準（勾選框不用看）。
+            'device_id' => [
+                \Illuminate\Validation\Rule::requiredIf(fn () => $repairRequest?->device_id === null && ! $this->boolean('no_device_code')),
+                'nullable',
+                'integer',
+                \Illuminate\Validation\Rule::exists('devices', 'id')->whereNull('deleted_at')->where(fn ($query) => $query->where('status', '<>', 'retired')),
+            ],
+            'no_device_code' => ['nullable', 'boolean'],
+
             // 零件使用明細：允許完全不使用零件。
             'part_usages' => ['nullable', 'array'],
 
@@ -76,6 +86,8 @@ class StoreRepairLogRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'device_id.required' => '這張報修單報修時沒有設備：請選擇維修的設備；設備沒有編號的話，請勾選「此設備沒有編號」。',
+            'device_id.exists' => '找不到這台設備，或設備已淘汰、停用，請重新選擇。',
             'started_at.before_or_equal' => ':attribute 不能晚於現在的時間。',
             'ended_at.before_or_equal' => ':attribute 不能晚於現在的時間。',
             'started_at.after_or_equal' => ':attribute 不能早於報修申請的時間（:date）。',

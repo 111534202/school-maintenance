@@ -75,7 +75,7 @@ class TimeOrderRulesTest extends TestCase
     {
         $technician = $this->makeTechnician();
         $case = RepairRequestFactory::new()->create(['status' => 'in_progress', 'assigned_to' => $technician->id, 'created_at' => '2026-11-18 09:00:00']);
-        $base = ['cause' => '壞了', 'resolution' => '修好'];
+        $base = ['cause' => '壞了', 'resolution' => '修好', 'no_device_code' => 1];   // 報修單沒有設備：勾「此設備沒有編號」
 
         // 現在是 11:00：結束時間 11:01（只晚 1 分鐘）也不行；開始時間同理。
         $this->actingAs($technician)

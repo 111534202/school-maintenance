@@ -22,7 +22,7 @@ class ExcelPreviewAndRepairLogTimeTest extends TestCase
         $this->travelTo(Carbon::parse('2026-11-18 10:30:45'));
         $technician = $this->makeTechnician();
         $case = RepairRequest::factory()->create(['status' => 'in_progress', 'assigned_to' => $technician->id, 'created_at' => '2026-11-18 09:30:45']);
-        $base = ['cause' => '壞了', 'resolution' => '修好'];
+        $base = ['cause' => '壞了', 'resolution' => '修好', 'no_device_code' => 1];   // 報修單沒有設備：勾「此設備沒有編號」
 
         // 比報修送出時間早 1 分鐘：被擋，而且不會留下維修紀錄。
         $this->actingAs($technician)

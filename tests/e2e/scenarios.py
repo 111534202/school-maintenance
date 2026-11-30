@@ -210,6 +210,10 @@ def repair_lifecycle(browser, base, root):
         check('處理中' in body(page), '開始處理後狀態應是處理中')
 
         goto(page, f'/repairs/{rid}/repair-logs/create')
+        # 報修時只填了文字、沒有選設備：設備欄是必填，勾「此設備沒有編號」後設備欄停用、不再必填。
+        check(page.get_attribute('#device_search', 'required') is not None, '報修單沒有設備時，維修紀錄的設備欄應是必填')
+        page.check('#no_device_code')
+        check(page.is_disabled('#device_search'), '勾「此設備沒有編號」後設備欄應停用')
         page.click('button:has-text("新增使用紀錄")')
         page.wait_for_timeout(400)
         page.click('#part_search_0')

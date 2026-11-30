@@ -27,6 +27,86 @@
               enctype="multipart/form-data">
             @csrf
 
+            {{-- 報修時沒有設備：維修人員要補選維修的設備，或勾選「此設備沒有編號」（例如電燈、門窗這類沒有設備編號的東西）才能送出。
+                 可輸入設備編號、類別、教室搜尋，只能從清單裡選（報修教室的設備排在前面）；送出後報修單會記上這台設備。
+                 照 feature/inventory-on-integrate-all 的做法，另外多了「此設備沒有編號」的勾選框，所以設備不再是一律必填。 --}}
+            @if ($repairRequest->device_id === null)
+                @php
+                    $selectedDevice = $devices->firstWhere('id', (int) old('device_id'));
+                    $deviceLabel = fn ($d) => $d->device_code . '（' . trim(($d->category?->name ?? '') . ' ' . ($d->classroom?->name ?? '')) . '）';
+                @endphp
+                <div class="card shadow-sm mb-3">
+                    <div class="card-header bg-white form-section-title"><i class="bi bi-pc-display me-2"></i>維修的設備</div>
+                    <div class="card-body">
+                        <div class="position-relative">
+                            <label for="device_search" class="form-label">設備 <span class="text-danger">*</span></label>
+                            <input type="text" id="device_search" class="form-control @error('device_id') is-invalid @enderror" @unless (old('no_device_code')) required @endunless @disabled(old('no_device_code'))
+                                placeholder="輸入設備編號、類別或教室搜尋" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false"
+                                value="{{ $selectedDevice ? $deviceLabel($selectedDevice) : '' }}">
+                            <input type="hidden" id="device_id" name="device_id" autocomplete="off" value="{{ $selectedDevice?->id }}">
+                            <div id="device_options" class="list-group position-absolute w-100 shadow-sm" role="listbox" style="display:none; z-index:1050; max-height:240px; overflow-y:auto;">
+                                @foreach ($devices as $device)
+                                    <button type="button" class="list-group-item list-group-item-action text-start" role="option"
+                                        data-id="{{ $device->id }}" data-label="{{ $deviceLabel($device) }}"
+                                        data-search="{{ mb_strtolower($deviceLabel($device) . ' ' . $device->brand . ' ' . $device->model . ' ' . $device->asset_code) }}">{{ $deviceLabel($device) }}</button>
+                                @endforeach
+                                <div id="device_no_results" class="list-group-item text-muted" style="display:none;">找不到符合的設備</div>
+                            </div>
+                            <div class="form-text">報修時沒有掃到設備（{{ $repairRequest->device_note ?: ($repairRequest->locationLabel() ?? '未填寫位置') }}），請補上實際維修的設備。</div>
+                            @error('device_id')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                        </div>
+                        {{-- 設備真的沒有編號：勾選後不用選設備（設備欄停用並清空），報修單維持沒有設備。 --}}
+                        <div class="form-check mt-3">
+                            <input class="form-check-input" type="checkbox" id="no_device_code" name="no_device_code" value="1" @checked(old('no_device_code'))>
+                            <label class="form-check-label" for="no_device_code">此設備沒有編號（例如電燈、門窗），不補選設備</label>
+                        </div>
+                    </div>
+                </div>
+                <script>
+                // 維修的設備選擇器：輸入關鍵字篩選，或點開清單直接選；只能選清單裡的設備（沒選就清空）。
+                document.addEventListener('DOMContentLoaded', function () {
+                    const search = document.getElementById('device_search');
+                    const hidden = document.getElementById('device_id');
+                    const list = document.getElementById('device_options');
+                    const noResults = document.getElementById('device_no_results');
+                    const options = Array.from(list.querySelectorAll('button[data-id]'));
+                    function closeList() { list.style.display = 'none'; search.setAttribute('aria-expanded', 'false'); }
+                    function choose(option) { hidden.value = option.dataset.id; search.value = option.dataset.label; search.classList.remove('is-invalid'); closeList(); }
+                    function filter() {
+                        const keyword = hidden.value ? '' : search.value.trim().toLowerCase();
+                        let shown = 0;
+                        options.forEach(function (option) {
+                            const matched = !keyword || option.dataset.search.includes(keyword);
+                            option.style.display = matched ? '' : 'none';
+                            if (matched) { shown++; }
+                        });
+                        noResults.style.display = shown === 0 ? '' : 'none';
+                        list.style.display = '';
+                        search.setAttribute('aria-expanded', 'true');
+                    }
+                    search.addEventListener('focus', filter);
+                    search.addEventListener('input', function () { hidden.value = ''; filter(); });
+                    search.addEventListener('blur', function () { closeList(); if (!hidden.value) { search.value = ''; } });
+                    search.addEventListener('keydown', function (event) {
+                        if (event.key === 'Escape') { closeList(); }
+                        if (event.key === 'Enter') {
+                            event.preventDefault();
+                            const first = options.find(function (o) { return o.style.display !== 'none'; });
+                            if (first) { choose(first); }
+                        }
+                    });
+                    options.forEach(function (option) { option.addEventListener('mousedown', function (event) { event.preventDefault(); choose(option); }); });
+                    // 勾「此設備沒有編號」：設備欄停用、清空、不再必填；取消勾選就恢復必填。
+                    const noCode = document.getElementById('no_device_code');
+                    noCode.addEventListener('change', function () {
+                        search.disabled = noCode.checked;
+                        search.required = !noCode.checked;
+                        if (noCode.checked) { hidden.value = ''; search.value = ''; search.classList.remove('is-invalid'); closeList(); }
+                    });
+                });
+                </script>
+            @endif
+
             <div class="card shadow-sm mb-3">
                 <div class="card-header bg-white form-section-title"><i class="bi bi-wrench-adjustable me-2"></i>維修處理資料</div>
                 <div class="card-body">
