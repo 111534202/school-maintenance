@@ -252,7 +252,7 @@ def repair_lifecycle(browser, base, root):
 
 @scenario
 def repair_photo_upload(browser, base, root):
-    """手機拍的大照片（約 4000×3000）選進報修：自動縮小後附上，送出後報修單頁直接顯示縮圖"""
+    """手機拍的大照片（約 4000×3000）選進報修：自動縮小後附上，送出後在報修單頁看得到縮圖"""
     with session(browser, base) as (page, errors):
         login(page, 'teacher')
         goto(page, '/repairs/create')
@@ -278,9 +278,13 @@ def repair_photo_upload(browser, base, root):
         check('IMG_0001.jpg' in text, '縮小後的照片應出現在已選檔案清單：' + text[-300:])
         check('超過' not in text.split('已選')[-1][:200] and not page.locator('.file-error:visible').count(), '照片縮小後不應再跳出超過上限的錯誤')
         click_and_wait(page, 'button:has-text("送出報修")', 2500)
-        match = re.search(r'/repairs/(\d+)', page.url)
-        check(match, '送出報修後應進到報修單頁：' + page.url)
+        # 送出後回到看板（不跳詳細頁）：從看板找到這張單，再點進去看縮圖。
+        check(re.search(r'/repairs/?(\?|$)', page.url), '送出報修後應回到看板：' + page.url)
+        goto(page, '/repairs/' + new_repair_id(page, 'E2E 照片上傳測試'))
         page.wait_for_selector('img[alt="IMG_0001.jpg"]')
+        # 縮圖是捲到才載入（loading="lazy"）：先捲到它，等圖片載完再量寬度。
+        page.locator('img[alt="IMG_0001.jpg"]').scroll_into_view_if_needed()
+        page.wait_for_function("""() => { const i = document.querySelector('img[alt="IMG_0001.jpg"]'); return i && i.complete && i.naturalWidth > 0; }""")
         width = page.evaluate("document.querySelector('img[alt=\"IMG_0001.jpg\"]').naturalWidth")
         check(width and width <= 1600, f'報修單頁應顯示縮圖，圖片寬度 {width}（縮小後最長邊不超過 1600）')
         no_js_errors(errors)

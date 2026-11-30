@@ -22,7 +22,7 @@
 
 ## 第一次安裝
 
-需要：PHP 8.4（含 pdo_mysql）、Composer 2、MySQL 8.4。
+需要：PHP 8.4、Composer 2、MySQL 8.4。PHP 要在 `php.ini` 啟用這些擴充功能（剛下載的 PHP 預設多半是關的）：`pdo_mysql`、`mbstring`、`openssl`、`fileinfo`、`gd`、`zip`、`curl`。
 
 ```bash
 composer install
