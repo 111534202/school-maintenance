@@ -1,5 +1,5 @@
 {{-- 修改報修單頁（對應 RepairRequestController::edit / update）：只有有派工權限的人能改，已結案的不能改。
-     可以改標題、故障描述、影響程度、是否影響上課、設備位置／描述、設備地點；綁定的設備、附件、狀態不在這裡改。
+     可以改標題、故障描述、影響程度、是否影響上課、設備位置／描述、發現地點；綁定的設備、附件、狀態不在這裡改。
      修改頁在畫面中的對話框打開（網址帶 ?modal=1）或整頁打開都可以。 --}}
 @extends('layouts.app')
 
@@ -30,7 +30,7 @@
                     </div>
 
                     <div class="mb-3">
-                        <label for="classroom_id" class="form-label">設備地點</label>
+                        <label for="classroom_id" class="form-label">發現地點</label>
                         <select id="classroom_id" name="classroom_id" class="form-select @error('classroom_id') is-invalid @enderror">
                             <option value="">（不指定）</option>
                             @foreach ($classrooms as $classroom)

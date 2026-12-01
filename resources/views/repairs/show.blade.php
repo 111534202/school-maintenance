@@ -14,9 +14,9 @@
     $deviceDisplay = $repairRequest->device
         ? trim($repairRequest->device->device_code . ' ' . ($repairRequest->device->category->name ?? '') . ' ' . $repairRequest->device->brand . ' ' . $repairRequest->device->model . '（' . ($repairRequest->device->classroom->name ?? $repairRequest->device->classroom->classroom_code ?? '') . '）')
         : ($repairRequest->device_note ?? __('repair_requests.not_filled'));
-    // 設備地點：報修單選的教室（掃描設備時自動帶入設備所在教室）。
+    // 發現地點：報修單選的教室（掃描設備時自動帶入設備所在教室）。
     $locationDisplay = $repairRequest->locationLabel() ?? __('repair_requests.not_filled');
-    // 派工時查課表用的教室：報修單的設備地點，沒有就用設備所在的教室。
+    // 派工時查課表用的教室：報修單的發現地點，沒有就用設備所在的教室。
     $timetableClassroom = $repairRequest->classroom ?? $repairRequest->device?->classroom;
 
     // 維修人員欄只顯示 assigned_to 關聯的真實使用者姓名。
@@ -89,7 +89,7 @@
                         <dt class="col-6 col-sm-5 text-muted fw-normal text-nowrap"><i class="bi bi-pc-display me-2"></i>{{ __('repair_requests.show.device_location_prefix') }}</dt>
                         <dd class="col-6 col-sm-7 mb-0">{{ $deviceDisplay }}</dd>
 
-                        <dt class="col-6 col-sm-5 text-muted fw-normal text-nowrap"><i class="bi bi-geo-alt me-2"></i>設備地點：</dt>
+                        <dt class="col-6 col-sm-5 text-muted fw-normal text-nowrap"><i class="bi bi-geo-alt me-2"></i>發現地點：</dt>
                         <dd class="col-6 col-sm-7 mb-0">{{ $locationDisplay }}</dd>
 
                         <dt class="col-6 col-sm-5 text-muted fw-normal text-nowrap"><i class="bi bi-speedometer me-2"></i>{{ __('repair_requests.show.impact_level_prefix') }}</dt>
@@ -423,7 +423,7 @@
             })();
         </script>
     @endif
-    {{-- 教室課表視窗（派工、重新指派共用）：顯示設備地點那間教室一週的課表，點空堂就把時間填進「建議處理時間」。 --}}
+    {{-- 教室課表視窗（派工、重新指派共用）：顯示發現地點那間教室一週的課表，點空堂就把時間填進「建議處理時間」。 --}}
     @if ($timetableClassroom && ($showDispatch || $canReassign))
         @include('layouts.partials.classroom-timetable-modal', ['classroom' => $timetableClassroom, 'url' => route('repairs.timetable', $repairRequest), 'mode' => 'datetime', 'busyLabel' => '已排維修', 'busyHint' => '同一節已有別張報修單'])
     @endif

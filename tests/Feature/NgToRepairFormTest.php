@@ -74,7 +74,8 @@ class NgToRepairFormTest extends TestCase
         $result = $this->pendingNgResult();
         $this->actingAs($this->makeUserWithRole('teacher', '教師'));
 
-        $this->get(route('repairs.create', ['from_result' => $result->id]))->assertOk()->assertDontSee('燈泡亮度不足')->assertDontSee('DEV-NG1');
+        // 設備欄現在是可搜尋的下拉清單，清單本來就列出所有設備；這裡檢查的是沒有「預先選好」這台（輸入框的值是空的）。
+        $this->get(route('repairs.create', ['from_result' => $result->id]))->assertOk()->assertDontSee('燈泡亮度不足')->assertDontSee('value="DEV-NG1"', false);
     }
 
     public function test_the_pending_badge_and_result_page_offer_a_create_repair_button(): void

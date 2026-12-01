@@ -182,6 +182,11 @@ class RepairRequestController extends Controller
             'ended_to' => ['nullable', 'date_format:Y-m-d', ...($request->filled('ended_from') ? ['after_or_equal:ended_from'] : [])],
         ], ['created_to.after_or_equal' => ':attribute不能早於起始日期。', 'ended_to.after_or_equal' => ':attribute不能早於起始日期。'], ['keyword' => '關鍵字', 'status' => '狀態', 'assignee' => '維修人員', 'created_from' => '新增日期（起）', 'created_to' => '新增日期（迄）', 'ended_from' => '完修日期（起）', 'ended_to' => '完修日期（迄）']);
 
+        // 排序用：還沒結束的狀態（新報修、已派工、處理中、待驗收）與現在時間；「逾時」的定義和 scopeOverdue 一樣。
+        $open = RepairRequestStatus::openValues();
+        $openMarks = implode(', ', array_fill(0, count($open), '?'));
+        $now = now()->toDateTimeString();
+
         return RepairRequest::query()
             // 只列出這位用戶看得到的案件：能派工的人看全部，其他人只看自己報修的或指派給自己的（規則見 RepairRequestPolicy）。
             ->visibleOnBoard($request->user())
@@ -196,7 +201,7 @@ class RepairRequestController extends Controller
             ])
             // 設備／教室篩選（教室主檔與設備主檔的連結會帶這兩個參數過來）：
             //   ?device_id=   只看這台設備的報修單；
-            //   ?classroom_id= 只看這間教室的報修單：報修單的設備地點是這間教室，或報修的設備現在在這間教室。
+            //   ?classroom_id= 只看這間教室的報修單：報修單的發現地點是這間教室，或報修的設備現在在這間教室。
             ->when($request->filled('device_id'), fn ($query) => $query->where('device_id', $request->integer('device_id')))
             ->when($request->filled('classroom_id'), fn ($query) => $query->where(fn ($q) => $q
                 ->where('classroom_id', $request->integer('classroom_id'))
@@ -236,7 +241,7 @@ class RepairRequestController extends Controller
                     ->when($request->filled('ended_to'), fn ($q) => $q->where('ended_at', '<=', Carbon::parse($request->string('ended_to')->toString())->endOfDay()));
             }))
             // 只看「設備放在這間教室」的報修單（?device_classroom_id=，教室主檔的進行中數字與排行圖用，算法和數字一致；
-            // 看板上的「教室」下拉選單另外也會把「設備地點寫這間教室」的報修單算進來）。
+            // 看板上的「教室」下拉選單另外也會把「發現地點寫這間教室」的報修單算進來）。
             ->when($request->filled('device_classroom_id'), fn ($query) => $query->whereHas('device', fn ($device) => $device->withoutTrashed()->where('classroom_id', $request->integer('device_classroom_id'))))
             // 只看某個設備類別（?device_category_id=，設備類別排行圖連過來）。
             ->when($request->filled('device_category_id'), fn ($query) => $query->whereHas('device', fn ($device) => $device->withoutTrashed()->where('device_category_id', $request->integer('device_category_id'))))
@@ -251,7 +256,26 @@ class RepairRequestController extends Controller
                 'assignedTechnician',
                 fn ($uq) => $uq->where('name', 'like', '%' . $request->string('assignee') . '%')
             ))
-            ->latest();           // 依建立時間，最新的排最前面
+            // 排序（照 feature/inventory-on-integrate-all）：
+            // 1. 逾時（還沒結束、已經超過預計處理時間）的排最上面；逾時的之間先排「影響上課」的，
+            //    是否影響上課相同時，逾時越久（預計處理時間越早）越上面；
+            // 2. 其他的先排還在處理的（新報修、已派工、處理中、待驗收），再排已結束的（已結案、已中止）；
+            // 3. 同一組裡依送出時間，近的在上；最後用編號，讓完全相同的幾筆每次順序都一樣。
+            ->orderByRaw(
+                "CASE WHEN repair_requests.status IN ({$openMarks}) AND repair_requests.scheduled_at IS NOT NULL AND repair_requests.scheduled_at < ? THEN 0 "
+                . "WHEN repair_requests.status IN ({$openMarks}) THEN 1 ELSE 2 END",
+                [...$open, $now, ...$open]
+            )
+            ->orderByRaw(
+                "CASE WHEN repair_requests.status IN ({$openMarks}) AND repair_requests.scheduled_at IS NOT NULL AND repair_requests.scheduled_at < ? THEN repair_requests.is_class_affected END DESC",
+                [...$open, $now]
+            )
+            ->orderByRaw(
+                "CASE WHEN repair_requests.status IN ({$openMarks}) AND repair_requests.scheduled_at IS NOT NULL AND repair_requests.scheduled_at < ? THEN repair_requests.scheduled_at END ASC",
+                [...$open, $now]
+            )
+            ->orderByDesc('repair_requests.created_at')
+            ->orderByDesc('repair_requests.id');
     }
 
     /**
@@ -323,7 +347,7 @@ class RepairRequestController extends Controller
             ];
         }
 
-        // 設備地點只能從現有、啟用中的教室選（和空間預約的選法相同）。
+        // 發現地點只能從現有、啟用中的教室選（和空間預約的選法相同）。
         $classrooms = Classroom::query()->where('is_active', true)->orderBy('classroom_code')->get();
 
         return view('repairs.create', compact('fromKnowledgeBase', 'device', 'classrooms', 'ngResult', 'ngPrefill'));
@@ -380,7 +404,7 @@ class RepairRequestController extends Controller
                 . '（' . ($device->classroom->name ?? $device->classroom->classroom_code ?? '') . '）'
             ),
             'title_suggestion' => trim(($device->classroom->classroom_code ?? '') . ' ' . ($device->category->name ?? '') . '故障'),
-            // 設備所在教室：表單的「設備地點」會自動帶入這間教室。
+            // 設備所在教室：表單的「發現地點」會自動帶入這間教室。
             'classroom' => $device->classroom ? [
                 'id' => $device->classroom->id,
                 'label' => $device->classroom->name . '（' . $device->classroom->classroom_code . '）',
@@ -745,7 +769,7 @@ class RepairRequestController extends Controller
 
     /**
      * 「修改報修單」表單（GET /repairs/{id}/edit）：只有有派工權限的人能改（路由 can:repairs.dispatch）。
-     * 已結案的報修單不能再改。可以改標題、描述、影響程度、是否影響上課、設備位置／描述、設備地點。
+     * 已結案的報修單不能再改。可以改標題、描述、影響程度、是否影響上課、設備位置／描述、發現地點。
      */
     public function edit(RepairRequest $repairRequest)
     {

@@ -26,7 +26,7 @@ return [
     // 報修看板表格欄位標題。
     'table' => [
         'title' => 'Title',
-        'device_location' => 'Device / Location',
+        'device_location' => 'Device / Location found',
         'impact_level' => 'Impact Level',
         'is_class_affected' => 'Affects Class',
         'status' => 'Status',
@@ -68,8 +68,8 @@ return [
         'section_issue' => 'Issue Details',
         'section_attachments' => 'Attachments',
         'title_label' => 'Request Title',
-        'device_code_label' => 'Device Barcode / Code (scan or type it in)',
-        'device_code_placeholder' => 'e.g. DEV-A101-01',
+        'device_code_label' => 'Device (search, scan or type the code)',
+        'device_code_placeholder' => 'Search by device code, category or classroom, e.g. DEV-0001',
         'device_code_hint' => 'Use a barcode scanner, the camera, or type the device or asset code — the device info is filled in automatically.',
         'scan_button' => 'Scan with camera',
         'scan_title' => 'Scan device barcode / QR',
@@ -81,7 +81,7 @@ return [
         'device_display_label' => 'Scanned device: ',
         'device_note_label' => 'Device Location / Description (if no barcode)',
         'device_note_hint' => 'If you scanned a device, the real device record is used automatically — these two fields can stay empty.',
-        'location_label' => 'Device location (optional)',
+        'location_label' => 'Location found (optional)',
         'description_label' => 'Issue Description',
         'description_prefill' => "Already tried the steps from \":title\", still not resolved:\n",
         'impact_level_label' => 'Impact Level',

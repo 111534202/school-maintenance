@@ -26,7 +26,7 @@ return [
     // 報修看板表格欄位標題。
     'table' => [
         'title' => '標題',
-        'device_location' => '設備／地點',
+        'device_location' => '設備／發現地點',
         'impact_level' => '影響程度',
         'is_class_affected' => '影響上課',
         'status' => '狀態',
@@ -68,9 +68,9 @@ return [
         'section_issue' => '問題描述',
         'section_attachments' => '附件',
         'title_label' => '報修標題',
-        'device_code_label' => '設備條碼／編號（可掃描或手動輸入）',
-        'device_code_placeholder' => '例如：DEV-A101-01',
-        'device_code_hint' => '可用條碼槍、相機掃描，或手動輸入設備編號、資產編號；掃描後會自動帶入設備資訊。',
+        'device_code_label' => '設備（可輸入搜尋、掃描條碼或手動輸入）',
+        'device_code_placeholder' => '輸入設備編號、類別或教室搜尋，例如：DEV-0001、投影機',
+        'device_code_hint' => '可從清單選設備，或用條碼槍、相機掃描、輸入設備編號／資產編號；選好後會自動帶入設備資訊與發現地點。',
         'scan_button' => '用相機掃描',
         'scan_title' => '掃描設備條碼／QR',
         'scan_hint' => '把設備上的條碼或 QR 貼紙對準畫面中央，掃到後會自動帶入設備資訊。',
@@ -81,7 +81,7 @@ return [
         'device_display_label' => '掃描到的設備：',
         'device_note_label' => '設備位置／描述（沒有條碼時填寫）',
         'device_note_hint' => '已掃描設備的話，系統會自動記錄真正的設備資料，這兩欄可以留空。',
-        'location_label' => '設備地點（選填）',
+        'location_label' => '發現地點（選填）',
         'description_label' => '故障描述',
         'description_prefill' => "已依「:title」的排除步驟嘗試過，仍無法解決：\n",
         'impact_level_label' => '影響程度',
@@ -93,7 +93,7 @@ return [
     // 詳細頁的文字。
     'show' => [
         'back_to_board' => '返回看板',
-        'device_location_prefix' => '設備／地點：',
+        'device_location_prefix' => '設備／發現地點：',
         'impact_level_prefix' => '影響程度：',
         'affects_class_prefix' => '是否影響上課：',
         'status_prefix' => '案件狀態：',

@@ -65,7 +65,7 @@ class RepairRequest extends Model
      * - device_note：沒有掃描設備條碼、手動輸入的案件，用文字描述設備位置（device_id 會是空的）
      * - scheduled_at：預計處理日期
      * - rejection_reason：驗收不通過退回時，驗收人填的退回原因
-     * - classroom_id：設備地點（只能選現有教室）。掃描設備時自動帶入設備所在的教室；
+     * - classroom_id：發現地點（只能選現有教室）。掃描設備時自動帶入設備所在的教室；
      *   記的是「報修當時」的地點，設備之後搬走也不會改變。
      */
     protected $fillable = [
@@ -212,7 +212,7 @@ class RepairRequest extends Model
     }
 
     /**
-     * 設備地點（教室）。含已停用（軟刪除）的教室，舊報修單才查得到當時的地點。
+     * 發現地點（教室）。含已停用（軟刪除）的教室，舊報修單才查得到當時的地點。
      *
      * @return BelongsTo<Classroom, $this>
      */
