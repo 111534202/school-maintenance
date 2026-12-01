@@ -195,7 +195,8 @@ class RepairRequest extends Model
     /** 這張案件現在是不是已經逾時（給看板單筆顯示用，邏輯跟 scopeOverdue 一致）。 */
     public function getIsOverdueAttribute(): bool
     {
-        return ! $this->status->isFinal()
+        return ! $this->trashed()   // 已取消的案件沒有「逾時」
+            && ! $this->status->isFinal()
             && $this->scheduled_at !== null
             && $this->scheduled_at->isPast();
     }

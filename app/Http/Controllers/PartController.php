@@ -125,7 +125,17 @@ class PartController extends Controller
             ...$this->codeMessages(),
         ]);
 
-        $part = DB::transaction(fn () => Part::create($validated));
+        // 兩個人同時新增、沒有自填編號時可能拿到同一個自動編號：撞號就重新取號。
+        for ($attempt = 1; ; $attempt++) {
+            try {
+                $part = DB::transaction(fn () => Part::create($validated), 3);
+                break;
+            } catch (\Illuminate\Database\UniqueConstraintViolationException $exception) {
+                if (filled($validated['part_code'] ?? null) || $attempt >= 5) {
+                    throw $exception;
+                }
+            }
+        }
 
         AuditLogger::log('created', $part, ['part_code' => $part->part_code, 'name' => $part->name, 'current_stock' => $part->current_stock]);
 

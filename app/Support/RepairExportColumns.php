@@ -58,7 +58,7 @@ class RepairExportColumns
         return [
             'id' => $r->id,
             'title' => $r->title,
-            'status' => $r->status->label(),
+            'status' => $r->trashed() ? '已取消' : $r->status->label(),
             'impact' => self::IMPACT[$r->impact_level] ?? $r->impact_level,
             'class_affected' => $r->is_class_affected ? '是' : '否',
             'device_code' => $r->device?->device_code,

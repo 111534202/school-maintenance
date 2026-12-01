@@ -73,6 +73,12 @@ class MaintenanceResultController extends Controller
 
         // 保養結果、用料扣庫存、工單完成放在同一個交易：任何一個零件庫存不足，整筆都不會寫入。
         $result = DB::transaction(function () use ($validated, $partUsages, $request, $maintenanceOrder, $stock, $attachmentUploader) {
+            // 先鎖住工單再確認一次：兩個人同時回報、或回報時剛好被取消，只有一邊會成功。
+            $locked = MaintenanceOrder::query()->whereKey($maintenanceOrder->id)->lockForUpdate()->first();
+            if (! $locked || $locked->isFinal() || $locked->result()->exists()) {
+                return null;
+            }
+
             $result = MaintenanceResult::create([
                 ...$validated,
                 'executed_by' => $request->user()->id,   // 執行人 = 登入帳號（外鍵 users.id），不能自己亂填
@@ -113,7 +119,15 @@ class MaintenanceResultController extends Controller
             $maintenanceOrder->update(['status' => MaintenanceOrder::STATUS_COMPLETED]);
 
             return $result;
-        });
+        }, 3);
+
+        if ($result === null) {
+            $message = '這張工單剛剛已經被回報或取消，這次沒有重複寫入。';
+
+            return $maintenanceOrder->fresh()?->trashed() === false
+                ? redirect()->route('maintenance-orders.show', $maintenanceOrder)->with('error', $message)
+                : redirect()->route('maintenance-orders.index')->with('error', $message);
+        }
 
         // 做完的是計畫目前這一期：下次到期日往後推一個週期，排程才會每個週期自動產生下一張工單。
         $maintenanceOrder->maintenancePlan?->advanceDueDateAfter($maintenanceOrder);

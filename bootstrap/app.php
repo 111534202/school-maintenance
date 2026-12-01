@@ -48,4 +48,19 @@ return Application::configure(basePath: dirname(__DIR__))
 
             return null;
         });
+
+        // 兩個人同一時間動到同一筆資料（資料庫互鎖、鎖等太久、編號剛好撞到）：資料不會寫錯，
+        // 但不要讓使用者看到系統錯誤頁，回到原畫面請他再試一次。錯誤仍會寫進紀錄檔。
+        $exceptions->render(function (\Illuminate\Database\QueryException $e, \Illuminate\Http\Request $request) {
+            $collision = $e instanceof \Illuminate\Database\UniqueConstraintViolationException
+                || (string) $e->getCode() === '40001' || in_array($e->errorInfo[1] ?? null, [1205, 1213], true);
+            if (! $collision || $request->isMethodSafe()) {
+                return null;
+            }
+            $message = '同一時間有人在處理相同的資料，這次沒有存成功。請重新整理畫面確認後再試一次。';
+
+            return $request->expectsJson()
+                ? response()->json(['message' => $message], 409)
+                : back()->withInput($request->except(['_token', 'password', 'password_confirmation', 'current_password']))->with('error', $message);
+        });
     })->create();

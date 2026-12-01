@@ -231,7 +231,19 @@ class MaintenanceOrderController extends Controller
         }
 
         $id = $maintenanceOrder->id;
-        $maintenanceOrder->delete();
+        // 先鎖住工單再確認一次：取消和回報同時發生時，不能留下看不到的回報與扣料。
+        $cancelled = DB::transaction(function () use ($maintenanceOrder) {
+            $locked = MaintenanceOrder::query()->whereKey($maintenanceOrder->id)->lockForUpdate()->first();
+            if (! $locked || $locked->isFinal() || $locked->result()->exists()) {
+                return false;
+            }
+            $maintenanceOrder->delete();
+
+            return true;
+        }, 3);
+        if (! $cancelled) {
+            return $this->backToList('maintenance-orders.index')->with('error', '這張工單剛剛已經被回報或取消，沒有重複處理。');
+        }
 
         // 取消的是計畫目前這一期的工單：到期日往後推一個週期，不然這個計畫會因為「這一期已經產生過」而永遠停住。
         $maintenanceOrder->maintenancePlan?->advanceDueDateAfter($maintenanceOrder);

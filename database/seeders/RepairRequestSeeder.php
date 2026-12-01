@@ -14,7 +14,7 @@ use Illuminate\Database\Seeder;
  * 「Demo 情境資料」），並補上不同案件狀態，方便展示看板篩選、驗收流程、
  * 維修紀錄等各種畫面，不用臨時現場輸入：
  * 1. 一般故障（不影響上課）——狀態：新報修
- * 2. 核心設備故障（會影響上課）——狀態：新報修
+ * 2. 核心設備故障（會影響上課）——狀態：處理中（設備維修中，教室暫停預約）
  * 3. 需要更換備品——狀態：處理中（等劉家芸的 InventoryService 接上後才能真的示範扣庫存）
  * 4. 保養檢查 NG 自動轉報修——透過 CreateRepairRequestFromMaintenanceNg 這個
  *    Action 建立，示範王佑恩的保養模組以後會怎麼呼叫
@@ -36,7 +36,8 @@ class RepairRequestSeeder extends Seeder
         $userId = fn (string $name) => User::where('name', $name)->value('id');
         // 把部分示範報修單綁定到 DeviceSeeder 建立的真實設備（device_id），教室主檔、設備主檔與報修看板的連動才看得到數字：
         //   電機實習教室投影機 → DEV-0004（EE-201 的核心投影機，維修中，所以 EE-201 會被標成設備異常）；
-        //   資訊教室二螢幕 → DEV-0003（IT-401，維修中）；創客教室印表機 → DEV-0006（IN-101，待驗收中所以仍是維修中）。
+        //   資訊教室二螢幕 → DEV-0003（IT-401，已派工、還沒開始處理，所以仍是正常）；
+        //   創客教室印表機 → DEV-0006（IN-101，待驗收中所以仍是維修中）。
         // 示範報修單標題裡的教室要和發現地點一致，看板上才不會自相矛盾。
         $deviceId = fn (string $code) => Device::where('device_code', $code)->value('id');
         // 設備地點只能是現有教室（ClassroomSeeder 建立的 IT-301、IT-401、EE-201、IN-101）。
@@ -59,7 +60,8 @@ class RepairRequestSeeder extends Seeder
                 'description' => "已依知識庫步驟檢查電源線與插座，仍無反應，指示燈不亮。\n上課中無法投影，需要盡快處理。",
                 'impact_level' => 'high',
                 'is_class_affected' => true,
-                'status' => 'pending',
+                'status' => 'in_progress',
+                'assigned_to' => $userId('陳大成'),
                 'device_note' => '電機實習教室投影機（核心設備）',
                 'classroom_id' => $classroomId('EE-201'),
                 'device_id' => $deviceId('DEV-0004'),

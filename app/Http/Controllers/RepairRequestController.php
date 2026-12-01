@@ -228,7 +228,10 @@ class RepairRequestController extends Controller
             // withTrashed：自己提出的單被取消後，一般的看板查詢會排除軟刪除資料而完全看不到，報修人卻不知道
             // 發生了什麼事；只在看「自己的」這個分支才連已取消的一起列出（status-badge 會標「已取消」），
             // 不影響能看全部案件的人（資訊組主管、主管）平常管理用的看板，那邊取消的案件仍然不列出。
-            ->when($request->boolean('mine') || self::onlyOwnRepairs($request->user()), fn ($query) => $query->withTrashed()->where('requester_id', $request->user()->id))
+            // 從主控台數字點進來（狀態、逾時、日期等篩選）時不列已取消的，筆數才會和卡片一樣。
+            ->when($request->boolean('mine') || self::onlyOwnRepairs($request->user()), fn ($query) => $query
+                ->when(! $request->anyFilled(['status', 'open', 'overdue', 'acceptable', 'created_from', 'created_to', 'ended_from', 'ended_to']), fn ($q) => $q->withTrashed())
+                ->where('requester_id', $request->user()->id))
             // 狀態篩選：有帶 ?status= 才套用；可以用逗號帶多個（?status=pending,assigned，主控台「待修數」卡片用）。
             ->when($request->filled('status'), fn ($query) => $query->whereIn('status', $this->statusList($request)))
             // 只看未結案（進行中）：?open=1，教室主檔、設備主檔、主控台的「進行中」數字連過來，數字和列表才會一致。
@@ -260,10 +263,12 @@ class RepairRequestController extends Controller
                 fn ($uq) => $uq->where('name', 'like', '%' . $request->string('assignee') . '%')
             ))
             // 排序（照 feature/inventory-on-integrate-all）：
+            // 0. 已取消的一律排最後（只有「自己的」清單會列出）；
             // 1. 逾時（還沒結束、已經超過預計處理時間）的排最上面；逾時的之間先排「影響上課」的，
             //    是否影響上課相同時，逾時越久（預計處理時間越早）越上面；
             // 2. 其他的先排還在處理的（新報修、已派工、處理中、待驗收），再排已結束的（已結案、已中止）；
             // 3. 同一組裡依送出時間，近的在上；最後用編號，讓完全相同的幾筆每次順序都一樣。
+            ->orderByRaw('CASE WHEN repair_requests.deleted_at IS NULL THEN 0 ELSE 1 END')
             ->orderByRaw(
                 "CASE WHEN repair_requests.status IN ({$openMarks}) AND repair_requests.scheduled_at IS NOT NULL AND repair_requests.scheduled_at < ? THEN 0 "
                 . "WHEN repair_requests.status IN ({$openMarks}) THEN 1 ELSE 2 END",

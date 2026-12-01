@@ -70,7 +70,7 @@ class DeviceSeeder extends Seeder
                 'serial_number' => 'SN-BENQ-0001',
                 'warranty_end_date' => '2026-12-31',
                 'classroom_id' => $room2->id,
-                'status' => 'repairing',
+                'status' => 'normal',
                 'is_core' => false,
             ],
             [

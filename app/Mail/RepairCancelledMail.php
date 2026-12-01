@@ -21,8 +21,7 @@ class RepairCancelledMail extends Mailable
 
     public function __construct(
         public RepairRequest $repairRequest,
-    ) {
-    }
+    ) {}
 
     /** 信封：決定主旨。 */
     public function envelope(): Envelope
