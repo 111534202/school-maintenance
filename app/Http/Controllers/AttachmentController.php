@@ -36,9 +36,10 @@ class AttachmentController extends Controller
             return $this->output($attachment);
         }
 
-        // 保養結果的附件：和保養資料同一個權限（maintenance.view）。
+        // 保養結果的附件：和保養資料同一個權限（maintenance.view），而且看得到那張工單。
         if ($owner instanceof MaintenanceResult) {
             Gate::authorize('maintenance.view');
+            abort_unless($owner->maintenanceOrder?->isVisibleTo(request()->user()), 403);
 
             return $this->output($attachment);
         }

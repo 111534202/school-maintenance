@@ -56,7 +56,9 @@ class DeviceProfileController extends Controller
     {
         $device->load(['category', 'classroom']);
 
+        // 維修人員只看得到指派給自己的保養工單，其餘只顯示被隱藏的筆數。
         $maintenanceOrders = MaintenanceOrder::query()
+            ->visibleTo($request->user())
             ->where('device_id', $device->id)
             ->with(['result', 'maintenancePlan'])
             ->orderByDesc('scheduled_date')
@@ -70,6 +72,8 @@ class DeviceProfileController extends Controller
             'ok' => $maintenanceOrders->filter(fn (MaintenanceOrder $order) => $order->result && ! $order->result->isNg())->count(),
             'ng' => $maintenanceOrders->filter(fn (MaintenanceOrder $order) => $order->result?->isNg())->count(),
         ];
+
+        $hiddenOrderCount = MaintenanceOrder::where('device_id', $device->id)->count() - $maintenanceOrders->count();
 
         // 第 4 週任務 5：AI 風險評分（即時計算，不寫入資料庫）與這台設備的預防保養候選歷史。
         $prediction = $predictor->predict($device);
@@ -114,7 +118,7 @@ class DeviceProfileController extends Controller
         })->values();
 
         return view('device_profile.show', compact(
-            'device', 'maintenanceOrders', 'maintenanceStats', 'prediction', 'candidates',
+            'device', 'maintenanceOrders', 'hiddenOrderCount', 'maintenanceStats', 'prediction', 'candidates',
             'repairRequests', 'hiddenRepairCount', 'ngSources', 'repairStats', 'attachments'
         ));
     }

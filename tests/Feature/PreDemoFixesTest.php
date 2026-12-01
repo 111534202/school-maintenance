@@ -104,6 +104,7 @@ class PreDemoFixesTest extends TestCase
         $href = 'href="' . route('repairs.show', $repair) . '"';
 
         $this->assertFalse($this->user('repairer')->can('view', $repair));
+        $result->maintenanceOrder()->update(['assigned_to' => $this->user('repairer')->id]);
 
         foreach ([
             route('maintenance-orders.show', $result->maintenance_order_id),

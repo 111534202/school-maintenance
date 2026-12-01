@@ -31,8 +31,8 @@ class MaintenanceResultController extends Controller
         if ($maintenanceOrder->result()->exists() || $maintenanceOrder->status === MaintenanceOrder::STATUS_COMPLETED) {
             return redirect()->route('maintenance-orders.show', $maintenanceOrder)->with('error', '這張工單已經回報過保養結果了。');
         }
-        // 工單指派了負責人：只有負責人與保養管理者可以回報（沒指派時有回報權限的人都可以）。
-        abort_unless($maintenanceOrder->canBeReportedBy(request()->user()), 403, '這張工單已指派給別人，只有負責人與保養管理者可以回報。');
+        // 只有負責人與保養管理者可以回報。
+        abort_unless($maintenanceOrder->canBeReportedBy(request()->user()), 403, '這張工單不是指派給你的，只有負責人與保養管理者可以回報。');
 
         // 保養用料選單：列出全部零件（沒有庫存的顯示庫存 0、不能選），和維修紀錄的選法相同。
         $parts = Part::query()->orderBy('id')->get();
@@ -47,6 +47,7 @@ class MaintenanceResultController extends Controller
      */
     public function show(MaintenanceOrder $maintenanceOrder): View
     {
+        abort_unless($maintenanceOrder->isVisibleTo(request()->user()), 403, '這張保養工單不是指派給你的。');
         abort_unless($maintenanceOrder->result()->exists(), 404);
 
         $maintenanceOrder->load(['result.partUsages.part', 'result.attachments', 'maintenancePlan']);
@@ -65,7 +66,7 @@ class MaintenanceResultController extends Controller
         if ($maintenanceOrder->result()->exists() || $maintenanceOrder->status === MaintenanceOrder::STATUS_COMPLETED) {
             return redirect()->route('maintenance-orders.show', $maintenanceOrder)->with('error', '這張工單已經回報過保養結果了。');
         }
-        abort_unless($maintenanceOrder->canBeReportedBy($request->user()), 403, '這張工單已指派給別人，只有負責人與保養管理者可以回報。');
+        abort_unless($maintenanceOrder->canBeReportedBy($request->user()), 403, '這張工單不是指派給你的，只有負責人與保養管理者可以回報。');
 
         $validated = $request->validated();
         $partUsages = $validated['part_usages'] ?? [];

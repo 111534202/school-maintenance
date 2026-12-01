@@ -30,6 +30,14 @@ class MaintenanceOrderFlowTest extends TestCase
         return $this->makeUserWithPermissions(['maintenance.view', 'maintenance.report']);
     }
 
+    /** 把工單指派給一位維修人員並用他登入（維修人員只看得到、只能回報指派給自己的）。 */
+    private function actingAsAssignee(MaintenanceOrder $order): void
+    {
+        $user = $this->reporter();
+        $order->update(['assigned_to' => $user->id]);
+        $this->actingAs($user);
+    }
+
     private function report(MaintenanceOrder $order, array $extra = [])
     {
         return $this->post(route('maintenance-orders.results.store', $order), array_merge([
@@ -49,7 +57,7 @@ class MaintenanceOrderFlowTest extends TestCase
         $this->assertFalse($onTime->isOverdue());
         $this->assertFalse($doneLate->isOverdue());   // 做完的不算逾期
 
-        $this->actingAs($this->reporter());
+        $this->actingAs($this->manager());
         $this->get(route('maintenance-orders.index'))->assertOk()->assertSee('逾期 3 天');
 
         $ids = fn (array $query) => collect($this->get(route('maintenance-orders.index', $query))->viewData('orders')->items())->pluck('id')->all();
@@ -133,11 +141,15 @@ class MaintenanceOrderFlowTest extends TestCase
         $this->assertTrue($order->fresh()->result()->exists());
     }
 
-    public function test_an_order_without_an_assignee_can_be_reported_by_anyone_who_may_report(): void
+    public function test_an_order_without_an_assignee_waits_for_a_manager_to_assign_it(): void
     {
         $order = MaintenanceOrder::factory()->create(['status' => 'pending', 'assigned_to' => null]);
 
         $this->actingAs($this->reporter());
+        $this->report($order)->assertForbidden();
+        $this->assertFalse($order->fresh()->result()->exists());
+
+        $this->actingAs($this->manager());
         $this->report($order)->assertRedirect();
         $this->assertTrue($order->fresh()->result()->exists());
     }
@@ -147,7 +159,7 @@ class MaintenanceOrderFlowTest extends TestCase
     public function test_a_result_can_have_attachments_that_are_shown_and_downloadable_with_view_permission(): void
     {
         $order = MaintenanceOrder::factory()->create(['status' => 'pending']);
-        $this->actingAs($this->reporter());
+        $this->actingAsAssignee($order);
 
         $this->report($order, ['attachments' => [UploadedFile::fake()->image('before.jpg'), UploadedFile::fake()->image('after.png')]])->assertRedirect();
 
@@ -163,7 +175,7 @@ class MaintenanceOrderFlowTest extends TestCase
     public function test_result_attachments_follow_the_five_file_five_megabyte_limit(): void
     {
         $order = MaintenanceOrder::factory()->create(['status' => 'pending']);
-        $this->actingAs($this->reporter());
+        $this->actingAsAssignee($order);
 
         $this->report($order, ['attachments' => [UploadedFile::fake()->create('big.pdf', 6000, 'application/pdf')]])->assertSessionHasErrors('attachments');
         $this->report($order, ['attachments' => array_map(fn ($i) => UploadedFile::fake()->image("p{$i}.jpg"), range(1, 6))])->assertSessionHasErrors('attachments');
@@ -175,7 +187,7 @@ class MaintenanceOrderFlowTest extends TestCase
     public function test_an_ng_order_shows_converted_to_repair_instead_of_completed(): void
     {
         $order = MaintenanceOrder::factory()->create(['status' => 'pending']);
-        $this->actingAs($this->reporter());
+        $this->actingAsAssignee($order);
 
         $this->report($order, ['result' => 'ng', 'note' => '漏水'])->assertRedirect();
         $order = $order->fresh(['result']);
@@ -191,7 +203,7 @@ class MaintenanceOrderFlowTest extends TestCase
     public function test_an_ok_order_still_shows_completed(): void
     {
         $order = MaintenanceOrder::factory()->create(['status' => 'pending']);
-        $this->actingAs($this->reporter());
+        $this->actingAsAssignee($order);
 
         $this->report($order)->assertRedirect();
 
@@ -210,7 +222,7 @@ class MaintenanceOrderFlowTest extends TestCase
         $plan = $this->plan(now()->addDays(2)->toDateString(), 30);
         $order = MaintenanceOrder::factory()->create(['maintenance_plan_id' => $plan->id, 'device_id' => $plan->device_id, 'status' => 'pending', 'scheduled_date' => $plan->next_due_date]);
 
-        $this->actingAs($this->reporter());
+        $this->actingAsAssignee($order);
         $this->report($order)->assertRedirect();
 
         $this->assertSame(now()->addDays(32)->toDateString(), $plan->fresh()->next_due_date->toDateString());   // 排定日 + 30 天
@@ -221,7 +233,7 @@ class MaintenanceOrderFlowTest extends TestCase
         $plan = $this->plan(now()->subDays(100)->toDateString(), 30);
         $order = MaintenanceOrder::factory()->create(['maintenance_plan_id' => $plan->id, 'device_id' => $plan->device_id, 'status' => 'pending', 'scheduled_date' => $plan->next_due_date]);
 
-        $this->actingAs($this->reporter());
+        $this->actingAsAssignee($order);
         $this->report($order)->assertRedirect();
 
         $next = $plan->fresh()->next_due_date;
@@ -234,7 +246,7 @@ class MaintenanceOrderFlowTest extends TestCase
         $plan = $this->plan(now()->addDays(10)->toDateString(), 30);
         $manual = MaintenanceOrder::factory()->create(['maintenance_plan_id' => $plan->id, 'device_id' => $plan->device_id, 'status' => 'pending', 'scheduled_date' => now()->addDays(1)]);
 
-        $this->actingAs($this->reporter());
+        $this->actingAsAssignee($manual);
         $this->report($manual)->assertRedirect();
 
         $this->assertSame(now()->addDays(10)->toDateString(), $plan->fresh()->next_due_date->toDateString());

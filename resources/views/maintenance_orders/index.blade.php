@@ -82,7 +82,7 @@
     @endforeach
 
     @if ($orders->isEmpty())
-        <div class="tb-card tb-empty">目前沒有保養工單，請到「保養計畫」頁面點選「建立工單」</div>
+        <div class="tb-card tb-empty">{{ \App\Models\MaintenanceOrder::seesAll(auth()->user()) ? '目前沒有保養工單，請到「保養計畫」頁面點選「建立工單」' : '目前沒有指派給你的保養工單' }}</div>
     @else
     <section class="tb-table-wrap" data-no-fit>
     <div class="table-responsive">

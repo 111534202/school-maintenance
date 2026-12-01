@@ -53,6 +53,8 @@ class MaintenanceOrderController extends Controller
         ], ['to.after_or_equal' => '結束日期不能早於起始日期。'], ['keyword' => '關鍵字', 'status' => '狀態', 'source' => '來源', 'due' => '期限', 'assignee' => '負責人', 'from' => '起始日期', 'to' => '結束日期']);
 
         return MaintenanceOrder::query()
+            // 維修人員只看得到指派給自己的工單（規則見 MaintenanceOrder::seesAll）。
+            ->visibleTo($request->user())
             ->with(['maintenancePlan', 'result', 'device', 'assignee'])
             // 期限：overdue＝已逾期、week＝一週內到期（含已逾期）；只看自己負責的用 mine=1；assignee＝指定負責人（none＝還沒指派）。
             ->when($request->string('due')->toString() === 'overdue', fn ($query) => $query->overdue())
@@ -117,6 +119,8 @@ class MaintenanceOrderController extends Controller
      */
     public function show(MaintenanceOrder $maintenanceOrder): View
     {
+        abort_unless($maintenanceOrder->isVisibleTo(request()->user()), 403, '這張保養工單不是指派給你的。');
+
         $maintenanceOrder->load('maintenancePlan.maintenanceItems', 'result', 'device', 'assignee');
 
         // 「指派負責人」下拉選單：有保養回報權限、帳號啟用中的人。
@@ -264,7 +268,7 @@ class MaintenanceOrderController extends Controller
             return back()->with('error', $maintenanceOrder->status === MaintenanceOrder::STATUS_ABORTED ? $this->finalMessage($maintenanceOrder, '開始保養') : '這張工單已經開始或已回報結果，不能再按「開始保養」。');
         }
 
-        abort_unless($maintenanceOrder->canBeReportedBy(request()->user()), 403, '這張工單已指派給別人，只有負責人與保養管理者可以開始保養。');
+        abort_unless($maintenanceOrder->canBeReportedBy(request()->user()), 403, '這張工單不是指派給你的，只有負責人與保養管理者可以開始保養。');
 
         if (! $maintenanceOrder->canBeStartedBy(request()->user())) {
             return back()->with('error', '這張工單已經開始或已回報結果，不能再按「開始保養」。');

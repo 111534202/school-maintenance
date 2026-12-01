@@ -33,6 +33,7 @@ class DeviceProfileTest extends TestCase
 
     public function test_profile_shows_periodic_and_ai_source_labels(): void
     {
+        $this->actingAs($this->makeUser('admin'));   // 看全部保養紀錄
         $device = $this->makeDevice('T-PROF');
         $this->addHistory($device, 'ononnn');
         $this->makeOpenOrder($device, dueInDays: 1, source: MaintenanceOrder::SOURCE_AI);
@@ -47,6 +48,7 @@ class DeviceProfileTest extends TestCase
     // 摘要的「已完成」要和列表上的標籤一致：NG 的工單列表顯示「待轉報修」，不能算成已完成。
     public function test_completed_count_does_not_include_ng_orders(): void
     {
+        $this->actingAs($this->makeUser('admin'));   // 看全部保養紀錄
         $device = $this->makeDevice();
         $this->addHistory($device, 'onon');
 

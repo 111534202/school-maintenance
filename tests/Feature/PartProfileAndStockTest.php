@@ -457,6 +457,7 @@ class PartProfileAndStockTest extends TestCase
         $order = $this->makeOpenOrder($this->makeDevice(), 0);
 
         $technician = $this->makeUserWithPermissions(['maintenance.view', 'maintenance.report'], ['name' => '王小明']);
+        $order->update(['assigned_to' => $technician->id]);
         $this->actingAs($technician)
             ->post(route('maintenance-orders.results.store', $order), [
                 'result' => 'ok',
@@ -481,8 +482,10 @@ class PartProfileAndStockTest extends TestCase
         $part = $this->makePart();
         $this->buy($part, '2026-10-10', 1, 20);
         $order = $this->makeOpenOrder($this->makeDevice(), 0);
+        $technician = $this->makeUserWithPermissions(['maintenance.view', 'maintenance.report']);
+        $order->update(['assigned_to' => $technician->id]);
 
-        $this->actingAs($this->makeUserWithPermissions(['maintenance.view', 'maintenance.report']))
+        $this->actingAs($technician)
             ->post(route('maintenance-orders.results.store', $order), [
                 'result' => 'ok',
                 'executed_at' => '2026-10-15 10:00',

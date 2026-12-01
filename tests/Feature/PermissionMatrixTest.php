@@ -106,6 +106,7 @@ class PermissionMatrixTest extends TestCase
     {
         $users = $this->users();
         $fixtures = $this->fixtures($users['teacher']);
+        $fixtures['maintenanceOrder']->update(['assigned_to' => $users['technician']->id]);   // 維修人員只打得開指派給自己的
 
         $routes = [];
         foreach (RouteFacade::getRoutes() as $route) {

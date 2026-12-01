@@ -127,6 +127,32 @@ class MaintenanceOrder extends Model
         return $this->belongsTo(User::class, 'assigned_to')->withTrashed();   // 帳號刪除後，舊紀錄仍看得到是誰
     }
 
+    /**
+     * 這位用戶能不能看全部保養工單：保養管理者，或本來就不做保養回報、只需要查看的人（例如主管）。
+     * 只有回報權限的人（維修人員）只看得到指派給自己的。
+     */
+    public static function seesAll(User $user): bool
+    {
+        return $user->can('maintenance.manage') || ! $user->can('maintenance.report');
+    }
+
+    /**
+     * 只撈這位用戶看得到的工單；清單、匯出、設備履歷都用它。
+     *
+     * @param  Builder<MaintenanceOrder>  $query
+     * @return Builder<MaintenanceOrder>
+     */
+    public function scopeVisibleTo(Builder $query, User $user): Builder
+    {
+        return self::seesAll($user) ? $query : $query->where('maintenance_orders.assigned_to', $user->id);
+    }
+
+    /** 這位用戶能不能打開這一張工單（詳細頁、結果頁、結果的照片）。 */
+    public function isVisibleTo(User $user): bool
+    {
+        return self::seesAll($user) || $this->assigned_to === $user->id;
+    }
+
     /** 還沒做完（待處理、進行中）的工單。 */
     public function scopeUnfinished(Builder $query): Builder
     {
@@ -165,7 +191,7 @@ class MaintenanceOrder extends Model
         return $this->status === self::STATUS_PENDING && $this->result === null && $this->canBeReportedBy($user);
     }
 
-    /** 這位用戶能不能回報這張工單的結果：沒指派負責人時有回報權限就行；指派了只有負責人與保養管理者。 */
+    /** 這位用戶能不能回報這張工單的結果：只有負責人與保養管理者（沒指派的工單要先指派，維修人員看不到也不能回報）。 */
     public function canBeReportedBy(User $user): bool
     {
         if (! $user->can('maintenance.report')) {
@@ -177,7 +203,7 @@ class MaintenanceOrder extends Model
             return false;
         }
 
-        return $this->assigned_to === null || $this->assigned_to === $user->id || $user->can('maintenance.manage');
+        return $this->assigned_to === $user->id || $user->can('maintenance.manage');
     }
 
     /**

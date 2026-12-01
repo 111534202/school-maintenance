@@ -65,7 +65,9 @@ class MaintenancePermissionTest extends TestCase
         string $slug, bool $view, bool $manage, bool $report, bool $ai
     ): void {
         [$order, $device, $plan] = $this->fixtures();
-        $this->actingAs($this->makeUser($slug));
+        $user = $this->makeUser($slug);
+        $order->update(['assigned_to' => $user->id]);   // 維修人員只打得開指派給自己的工單
+        $this->actingAs($user);
 
         $expect = fn (bool $allowed) => $allowed ? 200 : 403;
 
@@ -115,7 +117,9 @@ class MaintenancePermissionTest extends TestCase
 
         // 只勾「回報結果」：能開回報頁，但看不到工單列表。
         $role = Role::create(['name' => '只回報', 'role_code' => 'report_only', 'is_system' => false, 'permissions' => ['maintenance.report']]);
-        $this->actingAs(User::factory()->create(['role_id' => $role->id]));
+        $user = User::factory()->create(['role_id' => $role->id]);
+        $order->update(['assigned_to' => $user->id]);
+        $this->actingAs($user);
         $this->get(route('maintenance-orders.results.create', $order))->assertOk();
         $this->get(route('maintenance-orders.index'))->assertForbidden();
 
@@ -153,8 +157,10 @@ class MaintenancePermissionTest extends TestCase
         $createOrderUrl = route('maintenance-plans.create-order', $plan);
         $reportUrl = route('maintenance-orders.results.create', $order);
 
-        // 維修人員：看得到「回報結果」，看不到計畫的「建立工單」與「新增保養項目」。
-        $this->actingAs($this->makeUser('technician'));
+        // 維修人員：看得到自己工單的「回報結果」，看不到計畫的「建立工單」與「新增保養項目」。
+        $technician = $this->makeUser('technician');
+        $order->update(['assigned_to' => $technician->id]);
+        $this->actingAs($technician);
         $this->get(route('maintenance-orders.index'))->assertSee($reportUrl, false);
         $this->get(route('maintenance-orders.show', $order))->assertSee($reportUrl, false);
         $this->get(route('maintenance-plans.index'))->assertDontSee($createOrderUrl, false);

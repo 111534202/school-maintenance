@@ -108,13 +108,17 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center text-muted py-4">這台設備目前沒有保養紀錄</td>
+                            <td colspan="7" class="text-center text-muted py-4">{{ $hiddenOrderCount > 0 ? '沒有指派給你的保養紀錄' : '這台設備目前沒有保養紀錄' }}</td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
     </div>
+
+    @if ($hiddenOrderCount > 0)
+        <p class="text-muted small">另有 {{ $hiddenOrderCount }} 筆保養工單不是指派給你的，沒有列出。</p>
+    @endif
 
     {{-- AI 風險評估：AI 預防保養暫時隱藏時（config/features.php 的 ai_maintenance）這張卡片也不顯示。 --}}
     @if (config('features.ai_maintenance'))
@@ -160,7 +164,7 @@
                                 <td class="text-end">{{ number_format($candidate->risk_score, 3) }}</td>
                                 <td><span class="badge text-bg-{{ $cColor }}">{{ $cText }}</span></td>
                                 <td>
-                                    @if ($candidate->maintenanceOrder)
+                                    @if ($candidate->maintenanceOrder?->isVisibleTo(auth()->user()))
                                         <a href="{{ route('maintenance-orders.show', $candidate->maintenanceOrder) }}">工單 #{{ $candidate->maintenance_order_id }}</a>
                                     @else
                                         —
@@ -220,7 +224,7 @@
                     <div class="text-muted small mt-1">
                         報修人：{{ $repair->requester?->displayName() ?? '系統轉入' }}
                         ／ 維修人員：{{ $repair->assignedTechnician?->displayName() ?? '尚未指派' }}
-                        @if ($ngSource?->maintenanceOrder)
+                        @if ($ngSource?->maintenanceOrder?->isVisibleTo(auth()->user()))
                             ／ 來源：<a href="{{ route('maintenance-orders.results.show', $ngSource->maintenanceOrder) }}">保養工單 #{{ $ngSource->maintenance_order_id }} 的 NG 結果</a>
                         @endif
                     </div>
