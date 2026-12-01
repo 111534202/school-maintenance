@@ -27,8 +27,18 @@
         /* 手機寬度：頁面標題列的標題與按鈕放不下時整組換行，不要互相擠壓。 */
         .page-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; }
         @media (min-width: 768px) { .fs-md-5 { font-size: 1.25rem !important; } }
-        /* 手機窄螢幕：系統名稱全名較長，字級縮小一點才放得下，不會被截斷看不全。 */
-        @media (max-width: 400px) { [data-site-title] { font-size: 0.85rem !important; } }
+        /* 手機與小平板：系統名稱全名較長，字級縮小、放不下就換成兩行，不截斷（頂端列高度仍是 56px）。
+           選擇器要比主題檔的 .tb-navbar .navbar-brand 更明確，否則會被它的 !important 蓋掉。 */
+        @media (max-width: 899.98px) {
+            .tb-navbar .navbar-brand[data-site-title] { font-size: 1rem !important; white-space: normal !important; overflow: visible !important; line-height: 1.2; letter-spacing: 0; text-wrap: balance; }
+        }
+        @media (min-width: 640px) and (max-width: 899.98px) {
+            .tb-navbar .navbar-brand[data-site-title] { font-size: 1.125rem !important; }
+        }
+        @media (min-width: 576px) and (max-width: 899.98px) {
+            /* 小平板：右邊的「姓名｜身分」太長時以省略號收尾，讓系統名稱最多兩行、頂端列不變高。 */
+            .tb-navbar .tb-nav-user { display: inline-block !important; max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+        }
         /* 觸控裝置：圖示按鈕放大到好點的尺寸；表單欄位字級不低於 16px，避免 iOS 點進去自動放大整個畫面。 */
         @media (pointer: coarse) {
             .icon-btn { width: 2.5rem; height: 2.5rem; }

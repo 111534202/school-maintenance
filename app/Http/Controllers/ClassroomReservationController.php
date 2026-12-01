@@ -437,6 +437,23 @@ class ClassroomReservationController extends Controller
             }
 
 
+            // 自己已經送過同一班、同樣時段、還在等審核的申請（例如開了兩個分頁）：不再建一筆。
+            // 上面已鎖住教室列，兩個請求同時到也會排隊檢查。
+            $key = fn (string $date, string $start, string $end) => $date . ' ' . substr($start, 0, 5) . '-' . substr($end, 0, 5);
+            $wanted = collect($slots)->map(fn (array $slot) => $key($slot['reservation_date'], $slot['start_time'], $slot['end_time']))->sort()->values()->all();
+            $alreadySent = ClassroomReservation::query()->with('slots')
+                ->where('requester_id', $request->user()->id)
+                ->where('classroom_id', $classroom->id)
+                ->where('class_name', $validated['class_name'])
+                ->where('status', ClassroomReservation::STATUS_PENDING)
+                ->get()
+                ->contains(fn (ClassroomReservation $sent) => $sent->slots
+                    ->map(fn ($s) => $key($s->reservation_date->toDateString(), (string) $s->start_time, (string) $s->end_time))
+                    ->sort()->values()->all() === $wanted);
+            if ($alreadySent) {
+                return ['type' => 'duplicate'];
+            }
+
             $timetable = app(TimetableProvider::class);
 
             foreach ($slots as $slot) {
@@ -511,6 +528,10 @@ class ClassroomReservationController extends Controller
             return back()
                 ->withInput()
                 ->with('error', '這間教室的核心設備停用或維修中，目前暫停預約，無法送出申請。');
+        }
+
+        if ($result['type'] === 'duplicate') {
+            return redirect()->route('reservations.index')->with('error', '相同班級與時段的申請已經送出、正在等待審核，這次沒有重複建立。');
         }
 
         if ($result['type'] === 'class') {

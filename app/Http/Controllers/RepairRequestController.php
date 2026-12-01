@@ -440,7 +440,18 @@ class RepairRequestController extends Controller
         // 從保養的「待轉報修」帶過來的：把這張報修單記回保養結果，狀態改成「已轉報修」（同一筆結果不會重複建單）。
         // 建立報修單與回寫保養結果放在同一個交易，並鎖住該筆保養結果：兩個分頁同時送出時，第二個會被擋下。
         $ngResultId = (int) $request->input('maintenance_result_id');
-        $repairRequest = DB::transaction(function () use ($data, $ngResultId) {
+        $duplicate = null;
+        $repairRequest = DB::transaction(function () use ($data, $ngResultId, &$duplicate) {
+            // 同一個人連送兩次（例如開了兩個分頁）：鎖住自己的帳號列排隊檢查，剛建過一模一樣、還沒派工的單就不再建。
+            // 從保養「待轉報修」帶過來的另有下面的檢查。
+            if ($ngResultId <= 0) {
+                User::query()->whereKey(Auth::id())->lockForUpdate()->first();
+                $duplicate = $this->sameRecentRequest($data);
+                if ($duplicate) {
+                    return null;
+                }
+            }
+
             if ($ngResultId > 0) {
                 \App\Models\MaintenanceResult::query()->whereKey($ngResultId)->lockForUpdate()->first();
                 if ($this->pendingNgResult($ngResultId) === null && \App\Models\MaintenanceResult::query()->whereKey($ngResultId)->whereNotNull('repair_request_id')->exists()) {
@@ -463,6 +474,10 @@ class RepairRequestController extends Controller
 
             return $repairRequest;
         });
+
+        if ($duplicate) {
+            return redirect()->route('repairs.index')->with('error', "相同內容的報修剛剛已經送出（編號 #{$duplicate->id}），這次沒有重複建立。");
+        }
 
         if ($repairRequest === null) {
             $existing = \App\Models\MaintenanceResult::query()->whereKey($ngResultId)->value('repair_request_id');
@@ -487,6 +502,25 @@ class RepairRequestController extends Controller
         return redirect()
             ->route('repairs.index')
             ->with('success', __('repair_requests.flash.submitted'));
+    }
+
+    /**
+     * 登入者 10 分鐘內建過、還沒派工、內容完全相同的報修單（標題、描述、影響程度、設備、地點都一樣）。
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function sameRecentRequest(array $data): ?RepairRequest
+    {
+        $query = RepairRequest::query()
+            ->where('requester_id', Auth::id())
+            ->where('status', RepairRequestStatus::Pending->value)
+            ->where('created_at', '>=', now()->subMinutes(10));
+        foreach (['title', 'description', 'impact_level', 'is_class_affected', 'device_id', 'device_note', 'classroom_id'] as $field) {
+            $value = $data[$field] ?? null;
+            $value === null ? $query->whereNull($field) : $query->where($field, $value);
+        }
+
+        return $query->first();
     }
 
     /**
