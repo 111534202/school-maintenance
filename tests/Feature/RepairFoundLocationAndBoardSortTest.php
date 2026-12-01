@@ -91,4 +91,30 @@ class RepairFoundLocationAndBoardSortTest extends TestCase
             ->assertSee('發現地點（選填）')
             ->assertSee('id="location_differs_confirmed"', false);
     }
+
+    // 報修單詳細頁上方那一行是設備主檔的資料（設備＋設備所在地），維持「設備／地點」；下面另一行才是「發現地點」。
+    public function test_repair_detail_keeps_device_location_wording(): void
+    {
+        $this->actingAs($this->makeUserWithRole('admin', '系統管理員'));
+        $case = RepairRequest::factory()->create(['status' => 'pending']);
+
+        $this->get(route('repairs.show', $case))->assertOk()
+            ->assertSee('設備／地點：')
+            ->assertSee('發現地點：')
+            ->assertDontSee('設備／發現地點：');
+    }
+
+    // 設備詳細頁的 QR Code：標題旁的下載鈕打開小視窗（新分頁開啟、下載 JPG、下載 SVG）；不放「預覽入口頁」。
+    public function test_device_qr_card_uses_the_download_dialog(): void
+    {
+        $this->actingAs($this->makeUserWithRole('admin', '系統管理員'));
+        $device = $this->device('DEV-0001', $this->classroom('A101'));
+
+        $this->get(route('devices.show', $device))->assertOk()
+            ->assertSee('id="qrDownloadOpen"', false)
+            ->assertSee('id="qrDownloadDialog"', false)
+            ->assertSee('下載成 JPG')
+            ->assertSee('下載成 SVG（印刷用）')
+            ->assertDontSee('預覽入口頁');
+    }
 }

@@ -93,7 +93,7 @@ return [
     // 詳細頁的文字。
     'show' => [
         'back_to_board' => '返回看板',
-        'device_location_prefix' => '設備／發現地點：',
+        'device_location_prefix' => '設備／地點：',
         'impact_level_prefix' => '影響程度：',
         'affects_class_prefix' => '是否影響上課：',
         'status_prefix' => '案件狀態：',
