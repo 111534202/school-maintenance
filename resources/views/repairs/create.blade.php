@@ -67,6 +67,8 @@
                             <input type="text" class="form-control @error('device_note') is-invalid @enderror" id="device_note" name="device_note" value="{{ old('device_note') }}">
                             {{-- 設備條碼、設備位置／描述、發現地點三項都沒填時的提醒（至少要填一項，才找得到是哪裡的設備）。 --}}
                             @error('device_note')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                            {{-- 說明放在這欄正下方（不放兩欄底下）：右邊發現地點出現確認框時，左邊不會空出一大段。 --}}
+                            <div class="form-text">{{ __('repair_requests.create.device_note_hint') }}</div>
                         </div>
                         <div class="col-md-5 position-relative">
                             {{-- 發現地點：從現有教室選（可輸入關鍵字搜尋），掃描或選了設備時會自動帶入設備所在的教室；
@@ -74,7 +76,6 @@
                             @include('repairs._classroom-picker', ['selectedId' => old('classroom_id', $device?->classroom_id), 'label' => __('repair_requests.create.location_label'), 'deviceClassroom' => $device?->classroom])
                         </div>
                     </div>
-                    <div class="form-text mt-2">{{ __('repair_requests.create.device_note_hint') }}</div>
                 </div>
             </div>
 
