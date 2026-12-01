@@ -88,7 +88,7 @@ class RepairFoundLocationAndBoardSortTest extends TestCase
             ->assertSee('id="device_code_options"', false)
             ->assertSee('data-code="DEV-0001"', false)
             ->assertDontSee('data-code="DEV-OLD"', false)   // 已淘汰的不列
-            ->assertSee('發現地點（選填）')
+            ->assertSee('發現地點')->assertDontSee('發現地點（選填）')
             ->assertSee('id="location_differs_confirmed"', false);
     }
 

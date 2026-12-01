@@ -31,7 +31,7 @@
 <div id="classroom_differs_box" class="form-check mt-2 text-warning-emphasis" style="display:none;">
     <input class="form-check-input" type="checkbox" value="1" id="location_differs_confirmed" name="location_differs_confirmed" @checked(old('location_differs_confirmed'))>
     <label class="form-check-label small" for="location_differs_confirmed">
-        確認發現地點與設備登記的教室不同（設備登記在：<span id="classroom_differs_device"></span>）
+        確認發現地點與設備登記的教室不同
     </label>
 </div>
 
