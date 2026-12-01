@@ -95,13 +95,13 @@ class ClassroomReservation extends Model
     /** @return BelongsTo<User, $this> */
     public function requester(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'requester_id');
+        return $this->belongsTo(User::class, 'requester_id')->withTrashed();   // 帳號刪除後，舊紀錄仍看得到是誰
     }
 
     /** @return BelongsTo<User, $this> */
     public function reviewer(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'reviewed_by');
+        return $this->belongsTo(User::class, 'reviewed_by')->withTrashed();   // 帳號刪除後，舊紀錄仍看得到是誰
     }
 
     /** @return HasMany<ClassroomReservationSlot, $this> */

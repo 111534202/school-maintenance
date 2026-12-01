@@ -18,6 +18,7 @@
         @php($optionText = trim(($option->category?->name ?? '') . ' ' . ($option->brand ?? '') . ' ' . ($option->model ?? '')) . '（' . ($option->classroom?->name ?? '—') . '）')
         <button type="button" class="list-group-item list-group-item-action text-start" role="option"
             data-code="{{ $option->device_code }}"
+            data-asset="{{ $option->asset_code }}" data-serial="{{ $option->serial_number }}"
             data-search="{{ mb_strtolower($option->device_code . ' ' . $option->asset_code . ' ' . $optionText . ' ' . ($option->classroom?->classroom_code ?? '')) }}">
             <span class="fw-semibold">{{ $option->device_code }}</span> <span class="text-muted small">{{ $optionText }}</span>
         </button>
@@ -109,7 +110,10 @@
                 // 下拉清單開著、只打了一部分（不是完整的設備編號）：選清單裡第一台；
                 // 條碼槍掃到的整串網址、資產編號、序號在清單裡篩不到，就照舊直接送去查詢。
                 var typed = input.value.trim().toLowerCase();
-                var exact = deviceOptions.some(function (o) { return o.dataset.code.toLowerCase() === typed; });
+                // 完整的設備編號、資產編號、序號都直接查，不要被清單裡「包含這串字」的別台搶走。
+                var exact = deviceOptions.some(function (o) {
+                    return [o.dataset.code, o.dataset.asset, o.dataset.serial].some(function (v) { return v.toLowerCase() === typed; });
+                });
                 var first = deviceOptions.find(function (o) { return o.style.display !== 'none'; });
                 if (typed && !exact && first && optionList.style.display !== 'none') { input.value = first.dataset.code; }
                 closeDeviceList();
@@ -117,7 +121,11 @@
             }
         });
         // 輸入框失去焦點（點到別處）時也查詢。
-        input.addEventListener('blur', lookup);
+        // 內容沒變就不重查：重查會把使用者改過的「發現地點」蓋回設備登記的教室。
+        input.addEventListener('blur', function () {
+            if (deviceIdField.value && input.value.trim() === lookedUpCode) { return; }
+            lookup();
+        });
         // 打字搜尋：輸入框下方的設備清單（和發現地點同一種下拉清單），輸入設備編號、類別或教室篩選，點一個就馬上查詢帶入。
         var optionList = document.getElementById('device_code_options');
         var noDeviceResults = document.getElementById('device_code_no_results');
@@ -167,6 +175,8 @@
             deviceIdField.value = '';
             displayBox.style.display = 'none';
             errorBox.style.display = 'none';
+            // 設備拿掉了，「發現地點和設備登記的教室不同」的確認框也跟著收起來。
+            if (window.setRepairDeviceClassroom) { window.setRepairDeviceClassroom(null); }
         }
         input.addEventListener('input', function () {
             if (input.value.trim() !== lookedUpCode) {

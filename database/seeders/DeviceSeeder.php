@@ -110,7 +110,7 @@ class DeviceSeeder extends Seeder
                 'serial_number' => 'SN-HP-0001',
                 'warranty_end_date' => '2025-12-31',
                 'classroom_id' => $room4->id,
-                'status' => 'disabled',
+                'status' => 'repairing',
                 'is_core' => false,
             ],
             [

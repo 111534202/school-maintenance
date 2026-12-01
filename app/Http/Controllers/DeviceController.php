@@ -127,6 +127,7 @@ class DeviceController extends Controller
         AuditLogger::log('created', $device, $data);
         // 新設備可能一開始就是異常狀態，所以要重新計算它所在教室的「設備異常」標記。
         DeviceStatusService::syncClassroom($device->classroom);
+        $this->softDeleteIfDisabled($device);
 
         return redirect()->route('devices.index')->with('success', __('devices.flash.created'));
     }
@@ -215,8 +216,21 @@ class DeviceController extends Controller
             DeviceStatusService::syncClassroom($oldClassroom);
             DeviceStatusService::syncClassroom(Classroom::find($device->classroom_id));
         }
+        $this->softDeleteIfDisabled($device);
 
         return redirect()->route('devices.index')->with('success', __('devices.flash.updated'));
+    }
+
+    /** 在表單把狀態選成「停用」，和按「停用」按鈕一樣要軟刪除，列表上才有「還原」按鈕、也不能再報修。 */
+    private function softDeleteIfDisabled(Device $device): void
+    {
+        if ($device->status !== 'disabled' || $device->trashed()) {
+            return;
+        }
+
+        $classroom = $device->classroom()->first();
+        $device->delete();
+        DeviceStatusService::syncClassroom($classroom);
     }
 
     /** 停用設備（PATCH /devices/{device}/disable）：狀態改成 disabled 並軟刪除（資料保留，列表上仍看得到，可以還原）。 */
@@ -252,7 +266,8 @@ class DeviceController extends Controller
         }
 
         $device->restore();
-        $status = $device->repairRequests()->where('status', RepairRequestStatus::InProgress->value)->exists() ? 'repairing' : 'normal';
+        // 待驗收的案件也還沒結束（驗收通過才恢復正常），一樣回到維修中。
+        $status = $device->repairRequests()->whereIn('status', [RepairRequestStatus::InProgress->value, RepairRequestStatus::PendingReview->value])->exists() ? 'repairing' : 'normal';
         DeviceStatusService::updateStatus($device, $status, '設備還原（取消停用）');
         DeviceStatusService::syncClassroom($device->classroom);
 
@@ -334,7 +349,8 @@ class DeviceController extends Controller
     {
         return $request->validate([
             // 設備編號：必填、不可重複（QR Code 網址用它，所以一定要唯一）。
-            'device_code' => ['required', 'string', 'max:255', 'unique:devices,device_code' . ($ignoreId ? ",{$ignoreId}" : '')],
+            // 編號會放進網址（QR Code、設備履歷），含 / \ ? # % 會讓頁面打不開。
+            'device_code' => ['required', 'string', 'max:255', 'not_regex:~[/\\\\?#%]~', 'unique:devices,device_code' . ($ignoreId ? ",{$ignoreId}" : '')],
             'asset_code' => ['nullable', 'string', 'max:255'],                        // 資產編號（學校財產編號），可不填
             'device_category_id' => ['required', 'exists:device_categories,id'],      // 設備類別：必須是真的存在的類別
             'brand' => ['nullable', 'string', 'max:255'],                             // 品牌
@@ -349,6 +365,7 @@ class DeviceController extends Controller
         ], [
             // 已停用（軟刪除）的設備編號仍被占用，要讓人知道原因。
             'device_code.unique' => '這個設備編號已經被使用（可能是已停用的設備，停用的設備編號不能重複使用）。',
+            'device_code.not_regex' => '設備編號不能包含 / \\ ? # % 這些符號（會讓 QR Code 與設備頁面打不開）。',
         ]);
     }
 }

@@ -69,6 +69,8 @@ class DeviceImporter extends BulkImporter
             $errors[] = '設備編號太長（最多 255 字）';
         } elseif (isset($seen['codes'][mb_strtolower($code)])) {
             $errors[] = "設備編號「{$code}」在檔案裡重複（第 {$seen['codes'][mb_strtolower($code)]} 列也用了）";
+        } elseif (preg_match('~[/\\\\?#%]~', $code)) {
+            $errors[] = '設備編號不能包含 / \\ ? # % 這些符號';
         } elseif (Device::withTrashed()->where('device_code', $code)->exists()) {
             $errors[] = "設備編號「{$code}」已經存在（可能是已停用的設備）";
         }

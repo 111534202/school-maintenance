@@ -10,6 +10,8 @@ use App\Services\AuditLogger;
 use App\Support\ReservationExportColumns;
 use App\Services\ClassroomRepairNotices;
 use App\Services\ReservationReviewService;
+use App\Services\Timetable\TimetableProvider;
+use Illuminate\Support\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -435,10 +437,19 @@ class ClassroomReservationController extends Controller
             }
 
 
+            $timetable = app(TimetableProvider::class);
+
             foreach ($slots as $slot) {
                 $date = $slot['reservation_date'];
                 $start = $slot['start_time'];
                 $end = $slot['end_time'];
+
+                // 課表上這段時間有課：不能借（畫面本來就點不到，這裡擋自己送出的請求與開著舊頁面的情況）。
+                $hasClass = collect($timetable->getDaySchedule($classroom, Carbon::parse($date)))
+                    ->contains(fn (array $period) => ($period['is_class'] ?? false) && $start < $period['end_time'] && $end > $period['start_time']);
+                if ($hasClass) {
+                    return ['type' => 'class', 'date' => $date, 'start' => substr($start, 0, 5)];
+                }
 
                 // 和其他「已核准」的時段重疊就不能送出（包含部分核准申請裡已同意的時段）。
                 $conflict = app(ReservationReviewService::class)->approvedConflict($classroom->id, $date, $start, $end);
@@ -500,6 +511,12 @@ class ClassroomReservationController extends Controller
             return back()
                 ->withInput()
                 ->with('error', '這間教室的核心設備停用或維修中，目前暫停預約，無法送出申請。');
+        }
+
+        if ($result['type'] === 'class') {
+            return back()
+                ->withInput()
+                ->with('error', $result['date'] . ' ' . $result['start'] . ' 這個時段已經排課，請改選其他時間。');
         }
 
         if ($result['type'] === 'conflict') {

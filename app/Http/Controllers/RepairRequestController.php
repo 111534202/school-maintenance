@@ -337,7 +337,7 @@ class RepairRequestController extends Controller
             $ngPrefill = [
                 'title' => '保養檢查 NG：' . ($device->device_code ?? $order?->categoryName() ?? '未指定設備'),
                 'description' => implode(PHP_EOL, [
-                    "【保養 NG 自動轉入，來源：maintenance_result:{$ngResult->id}】",
+                    '【保養 NG 自動轉入，來源：保養工單 #' . ($order->id ?? '—') . '】',
                     '',
                     '定期保養檢查結果為 NG（異常）。',
                     '工單：#' . ($order->id ?? '—'),
@@ -405,7 +405,8 @@ class RepairRequestController extends Controller
             ),
             'title_suggestion' => trim(($device->classroom->classroom_code ?? '') . ' ' . ($device->category->name ?? '') . '故障'),
             // 設備所在教室：表單的「發現地點」會自動帶入這間教室。
-            'classroom' => $device->classroom ? [
+            // 停用的教室不能當發現地點，不帶入（帶了會送不出去）。
+            'classroom' => $device->classroom?->is_active ? [
                 'id' => $device->classroom->id,
                 'label' => $device->classroom->name . '（' . $device->classroom->classroom_code . '）',
             ] : null,

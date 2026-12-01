@@ -124,7 +124,7 @@ class MaintenanceOrder extends Model
      */
     public function assignee(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'assigned_to');
+        return $this->belongsTo(User::class, 'assigned_to')->withTrashed();   // 帳號刪除後，舊紀錄仍看得到是誰
     }
 
     /** 還沒做完（待處理、進行中）的工單。 */

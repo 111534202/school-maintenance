@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 use App\Models\DeviceCategory;   // 設備類別資料表的模型
 use App\Services\AuditLogger;    // 共用的操作紀錄寫入工具
 use Illuminate\Http\Request;     // 這一次瀏覽器送來的請求
+use Illuminate\Support\Facades\DB;
 
 /**
  * 設備類別主檔（投影機、電腦、冷氣...）：列表／搜尋、新增、編輯、刪除。
@@ -89,6 +90,13 @@ class DeviceCategoryController extends Controller
         // exists()：只問「有沒有」，不需要真的把設備全部撈出來。
         if ($deviceCategory->devices()->withTrashed()->exists()) {
             return $this->backToList('device-categories.index')->with('error', __('device_categories.errors.in_use'));
+        }
+
+        // 保養項目／計畫／工單也指向類別：刪掉後它們會變成「沒有對象」，排程仍照樣產生工單。
+        foreach (['maintenance_items', 'maintenance_plans', 'maintenance_orders'] as $table) {
+            if (DB::table($table)->where('device_category_id', $deviceCategory->id)->exists()) {
+                return $this->backToList('device-categories.index')->with('error', __('device_categories.errors.in_maintenance'));
+            }
         }
 
         $deviceCategory->delete();

@@ -218,8 +218,8 @@
                         <span class="text-muted small">{{ $repair->created_at?->format('Y-m-d H:i') }}</span>
                     </div>
                     <div class="text-muted small mt-1">
-                        報修人：{{ $repair->requester?->name ?? '系統轉入' }}
-                        ／ 維修人員：{{ $repair->assignedTechnician?->name ?? '尚未指派' }}
+                        報修人：{{ $repair->requester?->displayName() ?? '系統轉入' }}
+                        ／ 維修人員：{{ $repair->assignedTechnician?->displayName() ?? '尚未指派' }}
                         @if ($ngSource?->maintenanceOrder)
                             ／ 來源：<a href="{{ route('maintenance-orders.results.show', $ngSource->maintenanceOrder) }}">保養工單 #{{ $ngSource->maintenance_order_id }} 的 NG 結果</a>
                         @endif

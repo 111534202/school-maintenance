@@ -20,7 +20,9 @@
     $timetableClassroom = $repairRequest->classroom ?? $repairRequest->device?->classroom;
 
     // 維修人員欄只顯示 assigned_to 關聯的真實使用者姓名。
-    $assigneeDisplay = $repairRequest->assignedTechnician?->name ?? __('repair_requests.unassigned');
+    $assigneeDisplay = $repairRequest->assignedTechnician?->displayName() ?? __('repair_requests.unassigned');
+    // 報修人本人能不能驗收：帳號已刪除的人不能登入，自然不算。
+    $requesterCanAccept = $repairRequest->requester && ! $repairRequest->requester->trashed() && $repairRequest->requester->can('repairs.accept');
 
     // 目前的案件狀態（RepairRequestStatus 列舉）。
     $status = $repairRequest->status;
@@ -115,7 +117,7 @@
 
                         {{-- 驗收人：派工時指定的人；沒指定就是報修人本人。 --}}
                         <dt class="col-6 col-sm-5 text-muted fw-normal text-nowrap"><i class="bi bi-clipboard-check me-2"></i>驗收人：</dt>
-                        <dd class="col-6 col-sm-7 mb-0">{{ $repairRequest->acceptor?->name ?? ($repairRequest->requester?->can('repairs.accept') ? '報修人本人' : '系統管理員（報修人沒有驗收權限或沒有報修人，未另外指定驗收人）') }}</dd>
+                        <dd class="col-6 col-sm-7 mb-0">{{ $repairRequest->acceptor?->displayName() ?? ($requesterCanAccept ? '報修人本人' : '系統管理員（報修人沒有驗收權限或沒有報修人，未另外指定驗收人）') }}</dd>
 
                         <dt class="col-6 col-sm-5 text-muted fw-normal text-nowrap"><i class="bi bi-clock me-2"></i>{{ __('repair_requests.show.submitted_prefix') }}</dt>
                         <dd class="col-6 col-sm-7 mb-0">{{ $repairRequest->created_at->format('Y-m-d H:i') }}</dd>
@@ -171,7 +173,7 @@
                                 </div>
                                 @php
                                     // 沒指定驗收人時誰驗收：報修人有驗收權限就是報修人本人；學生（沒有驗收權限）或沒有報修人時，只有系統管理員能驗收。
-                                    $emptyAcceptorLabel = $repairRequest->requester_id !== null && $repairRequest->requester?->can('repairs.accept')
+                                    $emptyAcceptorLabel = $requesterCanAccept
                                         ? '報修人本人驗收（預設）'
                                         : '不指定（只有系統管理員能驗收）';
                                 @endphp
@@ -186,7 +188,7 @@
                                     <div class="form-text">維修完成後由這個人驗收；除了管理員，只有報修人、維修人員、驗收人看得到「待驗收」與「已結案」的案件。</div>
                                     @if ($repairRequest->requester_id === null)
                                         <div class="form-text text-danger">這張單沒有報修人（例如保養 NG 轉來的），請指定驗收人，否則只有系統管理員能驗收。</div>
-                                    @elseif (! $repairRequest->requester?->can('repairs.accept'))
+                                    @elseif (! $requesterCanAccept)
                                         <div class="form-text text-danger">報修人沒有驗收權限，請指定驗收人，否則只有系統管理員能驗收。</div>
                                     @endif
                                 </div>
@@ -254,7 +256,7 @@
                                         </select>
                                     </div>
                                     @php
-                                        $emptyAcceptorLabel = $repairRequest->requester_id !== null && $repairRequest->requester?->can('repairs.accept')
+                                        $emptyAcceptorLabel = $requesterCanAccept
                                             ? '報修人本人驗收（預設）'
                                             : '不指定（只有系統管理員能驗收）';
                                     @endphp

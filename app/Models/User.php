@@ -100,4 +100,10 @@ class User extends Authenticatable
         // 沒有身分的用戶一律沒有任何權限（?? false）。
         return $this->role?->hasPermission($permission) ?? false;
     }
+
+    /** 畫面上顯示的名字：已刪除的帳號加註記，讓主管知道要改派別人。 */
+    public function displayName(): string
+    {
+        return $this->trashed() ? $this->name . '（帳號已刪除）' : $this->name;
+    }
 }

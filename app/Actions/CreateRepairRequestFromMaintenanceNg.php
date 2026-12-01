@@ -3,6 +3,7 @@
 namespace App\Actions;
 
 use App\Enums\RepairRequestStatus;   // 報修單狀態列舉
+use App\Models\Device;               // 設備資料表模型
 use App\Models\RepairRequest;        // 報修單資料表模型
 
 /**
@@ -20,7 +21,7 @@ use App\Models\RepairRequest;        // 報修單資料表模型
  *     use App\Actions\CreateRepairRequestFromMaintenanceNg;
  *
  *     $repairRequest = app(CreateRepairRequestFromMaintenanceNg::class)->execute(
- *         sourceLabel: 'maintenance_result:123',   // 能追溯回你那筆保養結果的字串
+ *         sourceLabel: '保養工單 #123',             // 寫在描述裡給人看的來源（正式的關聯是 maintenance_results.repair_request_id）
  *         title: '投影機保養檢查 NG：燈泡亮度不足',
  *         description: '定期保養檢查時發現燈泡亮度低於標準值，建議更換。',
  *         deviceNote: 'A101 教室投影機',
@@ -64,6 +65,8 @@ class CreateRepairRequestFromMaintenanceNg
             'is_class_affected' => false,
             'device_id' => $deviceId,     // 有傳才有設備關聯；沒傳就是 null（和以前一樣）
             'device_note' => $deviceNote,
+            // 發現地點：設備所在的教室（和使用者掃設備報修時一樣自動帶入），維修人員才知道去哪裡。
+            'classroom_id' => $deviceId ? Device::withTrashed()->find($deviceId)?->classroom_id : null,
             'status' => RepairRequestStatus::Pending->value,   // 一律從「新報修」開始，後面照一般流程派工
         ]);
     }

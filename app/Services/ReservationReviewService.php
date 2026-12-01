@@ -125,7 +125,7 @@ class ReservationReviewService
             $autoRejected = $this->rejectOverlapping($locked, $approving);
 
             return ['type' => 'reviewed', 'status' => $locked->status, 'auto_rejected' => $autoRejected];
-        });
+        }, 3);   // 兩位審核人員同時按下時資料庫可能互鎖，重試最多 3 次
     }
 
     /** 整筆同意：每個還沒審核的時段都同意。 */

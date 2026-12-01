@@ -71,7 +71,7 @@ class MaintenanceResult extends Model
      */
     public function executor(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'executed_by');
+        return $this->belongsTo(User::class, 'executed_by')->withTrashed();   // 帳號刪除後，舊紀錄仍看得到是誰
     }
 
     /**

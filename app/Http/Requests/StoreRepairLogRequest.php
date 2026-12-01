@@ -39,6 +39,14 @@ class StoreRepairLogRequest extends FormRequest
                 'after_or_equal:started_at',
                 'after:1971-01-01',
                 'before_or_equal:now',
+                // 工時欄位最多 999.99 小時，超過會存不進資料庫。
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    $start = is_string($this->input('started_at')) ? strtotime($this->input('started_at')) : false;
+                    $end = is_string($value) ? strtotime($value) : false;
+                    if ($start && $end && ($end - $start) / 3600 > 999.99) {
+                        $fail('開始到結束超過 999 小時（約 41 天），請填實際動手維修的時間。');
+                    }
+                },
             ],
 
             // 報修時沒有設備：維修人員要補選維修的設備；設備真的沒有編號（例如電燈、門窗）時，改勾「此設備沒有編號」確認。

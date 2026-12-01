@@ -183,7 +183,7 @@ Route::middleware(['auth', 'active', 'password.fresh'])->group(function () {
     // 不建立新資料表，報修/維修/附件直接讀彭仕衡的 RepairRequest / RepairLog / Attachment（報修單另依 visibleTo 過濾）。
     Route::prefix('device-profile')->name('device-profile.')->middleware('can:maintenance.view')->group(function () {
         Route::get('/', [DeviceProfileController::class, 'index'])->name('index');
-        Route::get('/{device:device_code}', [DeviceProfileController::class, 'show'])->name('show');
+        Route::get('/{device:device_code}', [DeviceProfileController::class, 'show'])->withTrashed()->name('show');   // 停用的設備仍可查履歷
     });
 
     // 保養完成率資料接口（第 3 週任務 4）— 給劉家芸的 Dashboard 模組呼叫，回傳 JSON，不是使用者頁面。

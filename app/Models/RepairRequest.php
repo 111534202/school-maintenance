@@ -234,7 +234,7 @@ class RepairRequest extends Model
      */
     public function requester(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'requester_id');
+        return $this->belongsTo(User::class, 'requester_id')->withTrashed();   // 帳號刪除後，舊案件仍看得到是誰
     }
 
     /**
@@ -244,7 +244,7 @@ class RepairRequest extends Model
      */
     public function assignedTechnician(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'assigned_to');
+        return $this->belongsTo(User::class, 'assigned_to')->withTrashed();   // 帳號刪除後，舊案件仍看得到是誰
     }
 
     /**
@@ -254,6 +254,6 @@ class RepairRequest extends Model
      */
     public function acceptor(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'accepted_by');
+        return $this->belongsTo(User::class, 'accepted_by')->withTrashed();   // 帳號刪除後，舊案件仍看得到是誰
     }
 }

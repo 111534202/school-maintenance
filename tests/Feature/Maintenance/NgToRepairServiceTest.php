@@ -75,7 +75,7 @@ class NgToRepairServiceTest extends TestCase
 
         $repair = DB::table('repair_requests')->find($result->repair_request_id);
         $this->assertSame('pending', $repair->status);
-        $this->assertStringContainsString('maintenance_result:'.$result->id, $repair->description);
+        $this->assertStringContainsString('保養工單 #'.$result->maintenance_order_id, $repair->description);
         $this->assertStringContainsString('風扇異音', $repair->description);
         $this->assertSame($result->maintenanceOrder->device_id, $repair->device_id);
     }

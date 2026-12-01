@@ -35,5 +35,6 @@ return [
 
     'errors' => [
         'in_use' => 'This category is still used by devices and cannot be deleted.',
+        'in_maintenance' => 'This category is still used by maintenance items, plans or orders and cannot be deleted.',
     ],
 ];

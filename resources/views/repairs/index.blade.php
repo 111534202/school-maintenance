@@ -207,7 +207,7 @@
                                     {{-- 讓主管看到「這個人手上還有幾件沒結案」，跟名字放在同一格，方便判斷要不要再加派；
                                          系統不會自動幫忙排序或推薦人選。 --}}
                                     {{-- 維修人員：優先顯示指派的真實用戶姓名，沒有就用文字備註，再沒有顯示「未指派」。 --}}
-                                    {{ $repairRequest->assignedTechnician->name ?? __('repair_requests.unassigned') }}
+                                    {{ $repairRequest->assignedTechnician?->displayName() ?? __('repair_requests.unassigned') }}
                                     {{-- 顯示該維修人員「手上還有 N 件未結案」，讓主管判斷是否要再加派（只顯示數字，不自動推薦）。 --}}
                                     @if ($repairRequest->assigned_to && ($activeCaseCountsByAssignee[$repairRequest->assigned_to] ?? 0) > 0)
                                         <span class="text-muted small">{{ __('repair_requests.active_case_suffix', ['count' => $activeCaseCountsByAssignee[$repairRequest->assigned_to]]) }}</span>
