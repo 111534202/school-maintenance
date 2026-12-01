@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Mail\RepairCancelledMail;
 use App\Models\AuditLog;
 use App\Models\Classroom;
 use App\Models\MaintenanceOrder;
@@ -10,6 +11,7 @@ use App\Models\MaintenanceResult;
 use App\Models\RepairRequest;
 use App\Services\DueMaintenanceOrderGenerator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Tests\Concerns\InteractsWithRolesAndUsers;
 use Tests\TestCase;
 
@@ -98,9 +100,32 @@ class WorkOrderEditCancelTest extends TestCase
         $this->assertSoftDeleted('repair_requests', ['id' => $repair->id]);   // 資料還在，只是標記已取消
         $this->get(route('repairs.index'));   // 第一次打開會顯示「已取消」的成功訊息（訊息裡有標題），先讓它消耗掉
         $this->get(route('repairs.index'))->assertDontSee('要取消的單');
-        $this->get(route('repairs.show', $repair))->assertNotFound();
+        // 詳細頁還是打得開（唯讀的「已取消」畫面），不會變成 404：報修人原本的連結、派工的人事後
+        // 想查，都看得到發生了什麼事，只是不能再操作（見 RepairRequestController::show 的說明）。
+        $this->get(route('repairs.show', $repair))->assertOk()->assertSee('已被取消');
         $this->assertSame(0, RepairRequest::count());
         $this->assertDatabaseHas('audit_logs', ['action' => 'deleted', 'loggable_id' => $repair->id]);
+    }
+
+    /**
+     * 取消後報修人要能知道發生了什麼事：收到取消通知信、「我的報修」清單還找得到這張單
+     * （標成「已取消」），而不是像一般看板一樣完全消失、也沒人通知。
+     */
+    public function test_the_requester_is_notified_and_still_sees_the_cancelled_repair_in_their_own_list(): void
+    {
+        Mail::fake();
+        $requester = $this->makeUserWithRole('teacher', '教師');
+        $repair = RepairRequest::factory()->create(['title' => '要取消的單', 'status' => 'pending', 'requester_id' => $requester->id]);
+        $this->actingAs($this->dispatcher())->delete(route('repairs.destroy', $repair))->assertSessionHas('success');
+
+        Mail::assertSent(RepairCancelledMail::class, fn ($mail) => $mail->repairRequest->is($repair));
+
+        // 報修人自己的「我的報修」（?mine=1）還是看得到這張單，狀態顯示「已取消」。
+        $this->actingAs($requester)->get(route('repairs.index', ['mine' => 1]))
+            ->assertOk()->assertSee('要取消的單')->assertSee('已取消');
+
+        // 但一般看板（能看全部的人，沒加 mine）還是不列出已取消的案件，維持原本的行為。
+        $this->actingAs($this->dispatcher())->get(route('repairs.index'))->assertDontSee('要取消的單');
     }
 
     public function test_a_repair_request_with_a_repair_log_cannot_be_cancelled(): void

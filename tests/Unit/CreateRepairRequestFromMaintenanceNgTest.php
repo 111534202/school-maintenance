@@ -35,6 +35,11 @@ class CreateRepairRequestFromMaintenanceNgTest extends TestCase
         $this->assertFalse($repairRequest->is_class_affected);
         $this->assertSame('pending', $repairRequest->status->value);
 
+        // 畫面顯示給一般使用者看的版本要把內部追蹤字串換成看得懂的中文，不是直接顯示 maintenance_result:123；
+        // 資料庫裡的原始描述不變（上面那行斷言），只有顯示用的版本不一樣。
+        $this->assertStringNotContainsString('maintenance_result:', $repairRequest->displayDescription());
+        $this->assertStringContainsString('保養結果 #123', $repairRequest->displayDescription());
+
         // 建出來的案件要能在一般的報修看板上看到，走一般報修單完全一樣的流程。
         $this->assertDatabaseHas('repair_requests', [
             'id' => $repairRequest->id,

@@ -18,7 +18,7 @@
 </x-mail::table>
 
 **{{ __('mail.dispatched.description_heading') }}**
-{{ \App\Support\MailText::block($repairRequest->description) }}
+{{ \App\Support\MailText::block($repairRequest->displayDescription()) }}
 
 <x-mail::button :url="\App\Support\SiteUrl::to(route('repairs.show', $repairRequest, false))">
 {{ __('mail.dispatched.view_button') }}

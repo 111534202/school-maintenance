@@ -17,7 +17,11 @@ use App\Models\User;            // 用戶資料表模型
  *   第二層：這裡（這張單是不是你的）。
  *
  * 【規則】系統管理員不受限制；其他人：
- * - 檢視（view）：能派工的人（repairs.dispatch）看全部；其他人只看「自己報修的」或「指派給自己的」。
+ * - 檢視（view）：能派工的人（repairs.dispatch）看全部；但驗收階段（待驗收、已結案）除了管理員，
+ *   只有跟自己有關的人看得到——連能派工的人也一樣，避免派工的人在這個階段還能改派工／取消一張
+ *   已經不是自己在跟的案件（這兩個動作共用這個檢查，見 assign/reassign/edit/update/destroy）。
+ * - 查看詳細頁（viewDetail）：和 view 一樣，但不受驗收階段限制——能派工的人後續還是看得到自己
+ *   派過的單進度如何，只是不能再對它做動作（只有 repairs.show 用這個，其餘動作一律用 view）。
  * - 開始處理、填維修紀錄（start、fillLog）：只有「被指派的維修人員本人」。
  * - 驗收通過或退回（accept）：只有「報修人本人」；系統轉入、沒有報修人的案件（例如保養 NG 轉報修），
  *   則由有驗收權限的人處理。
@@ -34,14 +38,19 @@ class RepairRequestPolicy
         return $user->isAdmin() || $user->can('repairs.dispatch');
     }
 
-    /** 檢視這張報修單：能看全部的人，或這張單是自己報修的／指派給自己的。 */
+    /** 檢視這張報修單（給會改變案件的動作用）：驗收階段除了管理員，只有跟自己有關的人看得到。 */
     public function view(User $user, RepairRequest $repairRequest): bool
     {
-        // 驗收階段（待驗收、已結案）：除了管理員，只有跟自己有關的人看得到（連能派工的人也一樣）。
         if (in_array($repairRequest->status, [RepairRequestStatus::PendingReview, RepairRequestStatus::Completed], true)) {
             return $user->isAdmin() || self::isRelated($user, $repairRequest);
         }
 
+        return self::canSeeAll($user) || self::isRelated($user, $repairRequest);
+    }
+
+    /** 查看詳細頁（唯讀）：能看全部的人（含能派工的人，不受驗收階段限制），或這張單是自己報修的／指派給自己的／指定給自己驗收的。 */
+    public function viewDetail(User $user, RepairRequest $repairRequest): bool
+    {
         return self::canSeeAll($user) || self::isRelated($user, $repairRequest);
     }
 

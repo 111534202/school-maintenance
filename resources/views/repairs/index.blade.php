@@ -197,7 +197,7 @@
                                 </td>
                                 {{-- 引入共用的狀態徽章（看板與詳細頁用同一份，顏色集中管理）。 --}}
                                 <td class="text-center">
-                                    @include('repairs._status-badge', ['status' => $repairRequest->status])
+                                    @include('repairs._status-badge', ['status' => $repairRequest->status, 'trashed' => $repairRequest->trashed()])
                                     {{-- 逾時提醒：還沒結案、且已經超過預計處理時間（見 RepairRequest::isOverdue）。 --}}
                                     @if ($repairRequest->is_overdue)
                                         <span class="badge tb-pill tb-pill-danger ms-1"><i class="bi bi-alarm"></i> {{ __('repair_requests.overdue') }}</span>

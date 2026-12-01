@@ -27,6 +27,8 @@
         /* 手機寬度：頁面標題列的標題與按鈕放不下時整組換行，不要互相擠壓。 */
         .page-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; }
         @media (min-width: 768px) { .fs-md-5 { font-size: 1.25rem !important; } }
+        /* 手機窄螢幕：系統名稱全名較長，字級縮小一點才放得下，不會被截斷看不全。 */
+        @media (max-width: 400px) { [data-site-title] { font-size: 0.85rem !important; } }
         /* 觸控裝置：圖示按鈕放大到好點的尺寸；表單欄位字級不低於 16px，避免 iOS 點進去自動放大整個畫面。 */
         @media (pointer: coarse) {
             .icon-btn { width: 2.5rem; height: 2.5rem; }
@@ -98,7 +100,7 @@
             @auth
                 <a href="{{ route('dashboard') }}" class="navbar-brand text-truncate me-auto mb-0 fs-6 fs-md-5" style="min-width: 0;" title="{{ __('common.site_title') }}" data-site-title>{{ __('common.site_title') }}</a>
             @else
-                <span class="navbar-brand text-truncate me-auto mb-0 fs-6 fs-md-5" style="min-width: 0;" title="{{ __('common.site_title') }}">{{ __('common.site_title') }}</span>
+                <span class="navbar-brand text-truncate me-auto mb-0 fs-6 fs-md-5" style="min-width: 0;" title="{{ __('common.site_title') }}" data-site-title>{{ __('common.site_title') }}</span>
             @endauth
             <div class="d-flex align-items-center gap-2 gap-md-3 flex-shrink-0">
                 {{-- i18n 語言切換：目前先隱藏（config('app.locale_switcher') 預設 false，之後要開放把

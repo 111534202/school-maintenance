@@ -42,6 +42,13 @@
         && $viewer->can('repairs.dispatch');
     // 只要有任何一個操作可做，才顯示右欄的操作卡片。
     $hasActions = $showDispatch || $showStart || $showFillLog || $showAccept || $canReassign;
+
+    // 這張單是不是已經取消（軟刪除）：取消後狀態欄位不會變，但不該再顯示任何可操作的按鈕
+    // （派工、處理、驗收、重新指派、修改），全部強制關閉，只留唯讀的查看。
+    $isCancelled = $repairRequest->trashed();
+    if ($isCancelled) {
+        $showDispatch = $showStart = $showFillLog = $showAccept = $canReassign = $hasActions = false;
+    }
 @endphp
 
 @section('content')
@@ -50,28 +57,36 @@
         <div class="d-flex align-items-center gap-3 flex-wrap">
             <h1 class="tb-title mb-0">{{ $repairRequest->title }}</h1>
             {{-- 引入共用的狀態徽章（看板與詳細頁用同一份）。 --}}
-            @include('repairs._status-badge', ['status' => $status])
+            @include('repairs._status-badge', ['status' => $status, 'trashed' => $isCancelled])
         </div>
-        {{-- 修改、取消（刪除）：只給有派工權限的人。已結案不能改；已填維修紀錄（待驗收、已結案）不能取消（見 RepairRequestController::destroy）。
+        {{-- 修改、取消（刪除）：只給有派工權限的人，而且這張單還沒被取消。已結案不能改；已填維修紀錄
+             （待驗收、已結案）不能取消（見 RepairRequestController::destroy）。
              取消與刪除是同一件事（軟刪除，資料與操作紀錄保留），送出前先跳出確認視窗。 --}}
-        @can('repairs.dispatch')
-            <div class="d-inline-flex gap-2 flex-shrink-0">
-                @if (! $status->isFinal())
-                    <a class="btn btn-outline-primary btn-sm" href="{{ route('repairs.edit', $repairRequest) }}"><i class="bi bi-pencil me-1"></i>修改</a>
-                @endif
-                @unless (in_array($status, [\App\Enums\RepairRequestStatus::PendingReview, \App\Enums\RepairRequestStatus::Completed, \App\Enums\RepairRequestStatus::Aborted], true) || $repairRequest->repairLogs->isNotEmpty())
-                    <form method="POST" action="{{ route('repairs.destroy', $repairRequest) }}"
-                        data-confirm="請問確定要取消報修單「{{ $repairRequest->title }}」嗎？取消後會從看板與統計中移除，操作紀錄仍會保留。" data-confirm-ok="確認取消">
-                        @csrf
-                        @method('DELETE')
-                        <button class="btn btn-outline-danger btn-sm" type="submit"><i class="bi bi-x-circle me-1"></i>取消工單</button>
-                    </form>
-                @endunless
-            </div>
-        @endcan
+        @if (! $isCancelled)
+            @can('repairs.dispatch')
+                <div class="d-inline-flex gap-2 flex-shrink-0">
+                    @if (! $status->isFinal())
+                        <a class="btn btn-outline-primary btn-sm" href="{{ route('repairs.edit', $repairRequest) }}"><i class="bi bi-pencil me-1"></i>修改</a>
+                    @endif
+                    @unless (in_array($status, [\App\Enums\RepairRequestStatus::PendingReview, \App\Enums\RepairRequestStatus::Completed, \App\Enums\RepairRequestStatus::Aborted], true) || $repairRequest->repairLogs->isNotEmpty())
+                        <form method="POST" action="{{ route('repairs.destroy', $repairRequest) }}"
+                            data-confirm="請問確定要取消報修單「{{ $repairRequest->title }}」嗎？取消後會從看板與統計中移除，操作紀錄仍會保留。" data-confirm-ok="確認取消">
+                            @csrf
+                            @method('DELETE')
+                            <button class="btn btn-outline-danger btn-sm" type="submit"><i class="bi bi-x-circle me-1"></i>取消工單</button>
+                        </form>
+                    @endunless
+                </div>
+            @endcan
+        @endif
     </div>
 
-    @if ($status === \App\Enums\RepairRequestStatus::Aborted)
+    @if ($isCancelled)
+        <div class="alert alert-secondary d-flex gap-2" role="status">
+            <i class="bi bi-x-circle mt-1"></i>
+            <div>這張報修單已被取消，僅供查看，不能再修改、派工或驗收。</div>
+        </div>
+    @elseif ($status === \App\Enums\RepairRequestStatus::Aborted)
         <div class="alert alert-dark d-flex gap-2" role="status">
             <i class="bi bi-slash-circle mt-1"></i>
             <div>這張報修單已中止：設備已淘汰，進行中的案件一併中止。資料已定案，只能查看，不能再修改、派工或驗收。</div>
@@ -136,7 +151,7 @@
 
             <div class="card shadow-sm mb-3">
                 <div class="card-header bg-white form-section-title"><i class="bi bi-chat-left-text me-2"></i>{{ __('repair_requests.show.description_heading') }}</div>
-                <div class="card-body" style="white-space: pre-line;">{{ $repairRequest->description }}</div>
+                <div class="card-body" style="white-space: pre-line;">{{ $repairRequest->displayDescription() }}</div>
             </div>
 
             {{-- 有上傳附件（故障照片／影片）才顯示附件卡片，點檔名會在新分頁開啟。 --}}

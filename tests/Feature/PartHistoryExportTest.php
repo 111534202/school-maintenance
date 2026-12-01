@@ -54,6 +54,18 @@ class PartHistoryExportTest extends TestCase
         $this->get(route('parts.history.export', [$part, 'excel']))->assertSessionHasErrors('sections');
     }
 
+    /**
+     * 直接貼網址開啟（沒帶 sections）時，導回這台零件的履歷頁，不能無限重新導向
+     * （同 PartExportTest::test_opening_the_export_url_directly_without_params...）。
+     */
+    public function test_opening_the_history_export_url_directly_without_params_redirects_to_the_part_instead_of_looping(): void
+    {
+        $this->loginAsAnyUser();
+        $part = $this->makePart();
+
+        $this->get(route('parts.history.export', [$part, 'excel']))->assertRedirect(route('parts.show', $part));
+    }
+
     /** 有低庫存零件時，右上角（新增零件左邊）才有「目前低庫存零件 N」按鈕；不再顯示紅色提示卡片。 */
     public function test_low_stock_button_shows_only_when_there_are_low_stock_parts(): void
     {

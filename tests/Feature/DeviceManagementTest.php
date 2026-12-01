@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\Classroom;
 use App\Models\Device;
 use App\Models\DeviceCategory;
+use App\Models\RepairRequest;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\InteractsWithRolesAndUsers;
 use Tests\TestCase;
@@ -200,6 +201,19 @@ class DeviceManagementTest extends TestCase
         $this->assertSame('normal', Device::find($device->id)->status);
         $this->assertSame('normal', $this->room->fresh()->reservation_status);
         $this->get(route('devices.index'))->assertSee('DEV-1');
+    }
+
+    // 還原時這台設備還有一張「待驗收」的報修單（維修紀錄已填，但還沒確認通過、可能被退回重修）：
+    // 不能直接變回正常，要跟「處理中」一樣先當成還在維修中（見 DeviceController::restore()）。
+    public function test_restoring_a_device_with_a_pending_review_repair_goes_to_repairing_not_normal(): void
+    {
+        $device = $this->makeDevice();
+        $this->patch(route('devices.disable', $device));
+        RepairRequest::factory()->create(['device_id' => $device->id, 'status' => 'pending_review']);
+
+        $this->patch(route('devices.restore', $device))->assertSessionHas('success');
+
+        $this->assertSame('repairing', Device::find($device->id)->status);
     }
 
     public function test_restoring_a_device_that_is_not_disabled_is_refused_and_restore_needs_the_devices_permission(): void

@@ -228,6 +228,16 @@ class RepairRequest extends Model
     }
 
     /**
+     * 故障描述給人看的版本：保養 NG 自動轉入會在描述最前面留下內部追蹤字串（例如
+     * maintenance_result:44），方便工程師追查來源，但一般使用者看到會像系統錯誤訊息。
+     * 這裡只換掉顯示的文字，原始描述（含追蹤字串）不受影響，仍存在資料庫裡。
+     */
+    public function displayDescription(): string
+    {
+        return preg_replace('/maintenance_result:(\d+)/', '保養結果 #$1', (string) $this->description);
+    }
+
+    /**
      * 送出這張報修單的使用者。
      *
      * @return BelongsTo<User, $this>

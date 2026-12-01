@@ -46,15 +46,22 @@ class PartController extends Controller
     {
         abort_unless($format === 'excel', 404);
 
-        $request->validate([
-            'ids' => ['required', 'array', 'min:1'],
-            'ids.*' => ['integer'],
-            'columns' => ['required', 'array', 'min:1'],
-            'columns.*' => ['string'],
-        ], [
-            'ids.required' => '請至少勾選一個零件。',
-            'columns.required' => '請至少勾選一個欄位。',
-        ]);
+        try {
+            $request->validate([
+                'ids' => ['required', 'array', 'min:1'],
+                'ids.*' => ['integer'],
+                'columns' => ['required', 'array', 'min:1'],
+                'columns.*' => ['string'],
+            ], [
+                'ids.required' => '請至少勾選一個零件。',
+                'columns.required' => '請至少勾選一個欄位。',
+            ]);
+        } catch (ValidationException $e) {
+            // 這個網址是匯出預覽視窗的表單用的；直接貼網址開啟沒帶 ids／columns 時，Laravel 預設驗證失敗
+            // 導回上一頁，但 session 的「上一頁」在驗證前就已經被改成這個正在失敗的網址本身，會無限重新導向，
+            // 所以改導回零件庫存列表頁。
+            return redirect()->route('parts.index')->withErrors($e->errors());
+        }
 
         $parts = $this->searchQuery($request)->whereIn('id', $request->input('ids'))->get();
         $columns = PartExportColumns::pick($request->input('columns'));
@@ -153,22 +160,27 @@ class PartController extends Controller
     {
         abort_unless($format === 'excel', 404);
 
-        $request->validate([
-            'sections' => ['required', 'array', 'min:1'],
-            'sections.*' => ['string', 'in:basic,usages,purchases,scraps'],
-            'cols' => ['nullable', 'array'],
-        ], [
-            'sections.required' => '請至少勾選一個要匯出的區塊。',
-        ]);
+        try {
+            $request->validate([
+                'sections' => ['required', 'array', 'min:1'],
+                'sections.*' => ['string', 'in:basic,usages,purchases,scraps'],
+                'cols' => ['nullable', 'array'],
+            ], [
+                'sections.required' => '請至少勾選一個要匯出的區塊。',
+            ]);
 
-        [$purchases, $usages, $scraps] = $this->history($part);
-        $sections = ExportSections::pick(
-            PartHistorySections::build($part, $usages, $purchases, $scraps),
-            $request->input('sections', []),
-            $request->input('cols', [])
-        );
-        if (! $sections) {
-            throw ValidationException::withMessages(['cols' => '請至少勾選一個要匯出的欄位。']);
+            [$purchases, $usages, $scraps] = $this->history($part);
+            $sections = ExportSections::pick(
+                PartHistorySections::build($part, $usages, $purchases, $scraps),
+                $request->input('sections', []),
+                $request->input('cols', [])
+            );
+            if (! $sections) {
+                throw ValidationException::withMessages(['cols' => '請至少勾選一個要匯出的欄位。']);
+            }
+        } catch (ValidationException $e) {
+            // 同 export()：直接貼網址開啟沒帶 sections 時，不導回上一頁，避免無限重新導向，改導回這台零件的履歷頁。
+            return redirect()->route('parts.show', $part)->withErrors($e->errors());
         }
 
         $fileName = 'part-history-' . $part->part_code . '-' . now()->format('Y-m-d-His');

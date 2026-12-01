@@ -85,6 +85,17 @@ class PartExportTest extends TestCase
         $this->get(route('parts.export', ['excel', 'ids' => [$hdmi->id]]))->assertSessionHasErrors('columns');
     }
 
+    /**
+     * 直接貼網址開啟（完全沒帶 ids／columns，不是從匯出預覽視窗送出表單）時，不能無限重新導向：
+     * 要導回零件庫存列表頁，不能用 Laravel 預設的「導回上一頁」（那個上一頁就是這個正在失敗的網址本身）。
+     */
+    public function test_opening_the_export_url_directly_without_params_redirects_to_the_index_instead_of_looping(): void
+    {
+        $this->loginAsAnyUser();
+
+        $this->get(route('parts.export', 'excel'))->assertRedirect(route('parts.index'))->assertSessionHasErrors('ids');
+    }
+
     public function test_list_shows_fifteen_parts_per_page_with_chinese_pagination(): void
     {
         $this->loginAsAnyUser();

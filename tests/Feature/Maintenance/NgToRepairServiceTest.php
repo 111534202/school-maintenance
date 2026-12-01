@@ -78,6 +78,10 @@ class NgToRepairServiceTest extends TestCase
         $this->assertStringContainsString('保養工單 #'.$result->maintenance_order_id, $repair->description);
         $this->assertStringContainsString('風扇異音', $repair->description);
         $this->assertSame($result->maintenanceOrder->device_id, $repair->device_id);
+        // 設備本身的教室歸屬要一併帶過去，「設備地點」才不會顯示未填寫。
+        $device = \App\Models\Device::find($repair->device_id);
+        $this->assertNotNull($device->classroom_id);
+        $this->assertSame($device->classroom_id, $repair->classroom_id);
     }
 
     public function test_ok_result_is_not_converted(): void

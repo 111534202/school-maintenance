@@ -225,7 +225,10 @@ class RepairRequestController extends Controller
             })
             // 我的報修：?mine=1 只看「我提出的」報修單（選單的「我的報修」連過來）；所有身分都能用，管理員與主管也能只看自己提的。
             // 沒有派工、維修、驗收權限的人（onlyOwnRepairs）：看板一律只列自己提出的報修單。
-            ->when($request->boolean('mine') || self::onlyOwnRepairs($request->user()), fn ($query) => $query->where('requester_id', $request->user()->id))
+            // withTrashed：自己提出的單被取消後，一般的看板查詢會排除軟刪除資料而完全看不到，報修人卻不知道
+            // 發生了什麼事；只在看「自己的」這個分支才連已取消的一起列出（status-badge 會標「已取消」），
+            // 不影響能看全部案件的人（資訊組主管、主管）平常管理用的看板，那邊取消的案件仍然不列出。
+            ->when($request->boolean('mine') || self::onlyOwnRepairs($request->user()), fn ($query) => $query->withTrashed()->where('requester_id', $request->user()->id))
             // 狀態篩選：有帶 ?status= 才套用；可以用逗號帶多個（?status=pending,assigned，主控台「待修數」卡片用）。
             ->when($request->filled('status'), fn ($query) => $query->whereIn('status', $this->statusList($request)))
             // 只看未結案（進行中）：?open=1，教室主檔、設備主檔、主控台的「進行中」數字連過來，數字和列表才會一致。
@@ -501,7 +504,9 @@ class RepairRequestController extends Controller
     public function show(RepairRequest $repairRequest)
     {
         // 只有看得到這張單的人才能開（不是自己報修、也不是指派給自己、又沒有派工權限 → 403）。
-        Gate::authorize('view', $repairRequest);
+        // 用 viewDetail 而不是 view：能派工的人就算這張單已經進入待驗收／已結案、不是自己在跟的案件，
+        // 後續還是看得到進度如何（只是看得到不代表能再動它，派工／修改／取消等動作仍然用 view 擋）。
+        Gate::authorize('viewDetail', $repairRequest);
 
         // 補查畫面要用到的關聯資料（附件、維修紀錄與其附件、設備與其類別／教室、維修人員）。
         $repairRequest->load([
@@ -822,7 +827,7 @@ class RepairRequestController extends Controller
      * 看板與統計不再列出，資料與操作紀錄仍保留。只有有派工權限的人能做（路由 can:repairs.dispatch）。
      * 已進入待驗收、已結案的報修單已經有維修紀錄與用料（會影響零件庫存與成本），不能取消。
      */
-    public function destroy(RepairRequest $repairRequest, \App\Services\DeviceStatusSync $deviceStatusSync)
+    public function destroy(RepairRequest $repairRequest, \App\Services\DeviceStatusSync $deviceStatusSync, \App\Services\RepairCancellationNotifier $cancellationNotifier)
     {
         Gate::authorize('view', $repairRequest);
 
@@ -859,6 +864,9 @@ class RepairRequestController extends Controller
                 ? redirect()->route('repairs.show', $repairRequest)->with('error', $error)
                 : redirect()->route('repairs.index')->with('error', $error);
         }
+
+        // 取消成立後才寄信（信寄不出去不影響取消本身，也不要讓使用者多等）；報修人才需要知道。
+        $cancellationNotifier->notify($repairRequest);
 
         return redirect()->route('repairs.index')->with('success', '報修單「' . $repairRequest->title . '」已取消。');
     }

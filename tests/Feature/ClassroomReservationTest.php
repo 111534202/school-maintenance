@@ -762,6 +762,17 @@ class ClassroomReservationTest extends TestCase
             ->assertJsonValidationErrors(['date']);
     }
 
+    /**
+     * 直接貼網址開啟（不是前端 AJAX 查詢，沒帶 Accept: application/json），又沒帶 classroom_id／date
+     * 時，不能再用 Laravel 預設的「驗證失敗導回上一頁」：這個情境下 session 記的上一頁在驗證前就已經
+     * 被改成這個正在失敗的網址本身，會造成無限重新導向。改成導去一個固定的頁面，不是繼續 422／迴圈。
+     */
+    public function test_opening_the_timetable_urls_directly_without_params_redirects_instead_of_looping(): void
+    {
+        $this->get(route('reservations.timetable'))->assertRedirect(route('reservations.index'));
+        $this->get(route('reservations.timetable.week'))->assertRedirect(route('reservations.index'));
+    }
+
     public function test_timetable_week_endpoint_rejects_inactive_but_allows_abnormal_classrooms(): void
     {
         $inactive = $this->makeClassroom('W101', [

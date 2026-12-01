@@ -70,7 +70,6 @@ class NgToRepairService
             deviceNote: $deviceNote,
             deviceId: $device?->id,   // 掛上設備關聯（設備履歷才撈得到），發現地點跟著帶入
         );
-
         $result->update([
             'ng_conversion_status' => MaintenanceResult::NG_CONVERSION_CONVERTED,
             'repair_request_id' => $repairRequest->id,

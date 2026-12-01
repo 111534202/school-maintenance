@@ -82,6 +82,15 @@ class GuestScheduleTest extends TestCase
         $this->assertArrayNotHasKey('class_name', $reservations->first());
     }
 
+    /**
+     * 直接貼網址開啟這個免登入課表查詢網址、沒帶 classroom_id／date 時，不能無限重新導向
+     * （同 ClassroomReservationTest::test_opening_the_timetable_urls_directly_without_params...）。
+     */
+    public function test_opening_the_public_timetable_url_directly_without_params_redirects_instead_of_looping(): void
+    {
+        $this->get(route('schedule.timetable.week'))->assertRedirect(route('schedule'));
+    }
+
     public function test_guest_cannot_submit_a_reservation(): void
     {
         $classroom = $this->classroom();

@@ -10,21 +10,34 @@ use App\Models\RepairRequest;
 use App\Enums\RepairRequestStatus;
 use App\Services\Timetable\TimetableProvider;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 
 class TimetableController extends Controller
 {
-    public function day(Request $request, TimetableProvider $provider): JsonResponse
+    public function day(Request $request, TimetableProvider $provider): JsonResponse|RedirectResponse
     {
-        $validated = $request->validate([
-            'classroom_id' => ['required', 'integer', 'exists:classrooms,id'],
-            'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
-        ], [
-            'classroom_id.required' => "\u{8ACB}\u{5148}\u{9078}\u{64C7}\u{6559}\u{5BA4}\u{3002}",
-            'date.required' => "\u{8ACB}\u{5148}\u{9078}\u{64C7}\u{65E5}\u{671F}\u{3002}",
-            'date.after_or_equal' => "\u{67E5}\u{8A62}\u{65E5}\u{671F}\u{4E0D}\u{53EF}\u{65E9}\u{65BC}\u{4ECA}\u{5929}\u{3002}",
-        ]);
+        try {
+            $validated = $request->validate([
+                'classroom_id' => ['required', 'integer', 'exists:classrooms,id'],
+                'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            ], [
+                'classroom_id.required' => "\u{8ACB}\u{5148}\u{9078}\u{64C7}\u{6559}\u{5BA4}\u{3002}",
+                'date.required' => "\u{8ACB}\u{5148}\u{9078}\u{64C7}\u{65E5}\u{671F}\u{3002}",
+                'date.after_or_equal' => "\u{67E5}\u{8A62}\u{65E5}\u{671F}\u{4E0D}\u{53EF}\u{65E9}\u{65BC}\u{4ECA}\u{5929}\u{3002}",
+            ]);
+        } catch (ValidationException $e) {
+            // 這條路由是給前端 AJAX 查詢用的（一定帶 Accept: application/json）；直接貼網址、
+            // 沒帶參數開啟時，Laravel 預設驗證失敗導回上一頁，但 session 的「上一頁」在驗證前
+            // 就已經被 middleware 改成這個正在失敗的網址本身，會無限重新導向，所以改導去空間申請頁。
+            if ($request->wantsJson()) {
+                throw $e;
+            }
+
+            return redirect()->route('reservations.index')->withErrors($e->errors());
+        }
 
         $classroom = Classroom::query()
             ->whereKey($validated['classroom_id'])
@@ -97,9 +110,19 @@ class TimetableController extends Controller
      * 免登入查詢課表用（GET /schedule/timetable/week）：和 week() 相同，但只留「有沒有課」與預約的時間、狀態：
      * 拿掉課程的班級與課名、預約的班級名稱，不透露是哪一班在哪間教室上什麼課或預約。（同步 integrate/all f3a55bf）
      */
-    public function publicWeek(Request $request, TimetableProvider $provider): JsonResponse
+    public function publicWeek(Request $request, TimetableProvider $provider): JsonResponse|RedirectResponse
     {
+        // week() 驗證失敗時可能回傳導向而不是 JSON（見 week() 的說明），這裡沒辦法再 ->getData()，
+        // 所以直接貼網址、沒帶參數開啟時，先在這裡攔下來導去空間課表頁，不要呼叫 week()。
+        if (! $request->wantsJson() && ($request->missing('classroom_id') || $request->missing('date'))) {
+            return redirect()->route('schedule')->with('error', '請先選擇教室與日期。');
+        }
+
         $response = $this->week($request, $provider);
+        if ($response instanceof RedirectResponse) {
+            return $response;
+        }
+
         $data = $response->getData(true);
 
         foreach ($data['days'] ?? [] as $d => $day) {
@@ -117,16 +140,25 @@ class TimetableController extends Controller
     /**
      * 回傳指定日期所在週的星期一至星期五課表。
      */
-    public function week(Request $request, TimetableProvider $provider): JsonResponse
+    public function week(Request $request, TimetableProvider $provider): JsonResponse|RedirectResponse
     {
-        $validated = $request->validate([
-            'classroom_id' => ['required', 'integer', 'exists:classrooms,id'],
-            'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
-        ], [
-            'classroom_id.required' => '請先選擇教室。',
-            'date.required' => '請先選擇日期。',
-            'date.after_or_equal' => '查詢日期不可早於今天。',
-        ]);
+        try {
+            $validated = $request->validate([
+                'classroom_id' => ['required', 'integer', 'exists:classrooms,id'],
+                'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            ], [
+                'classroom_id.required' => '請先選擇教室。',
+                'date.required' => '請先選擇日期。',
+                'date.after_or_equal' => '查詢日期不可早於今天。',
+            ]);
+        } catch (ValidationException $e) {
+            // 同 day()：直接貼網址開啟時不要導回上一頁，避免無限重新導向。
+            if ($request->wantsJson()) {
+                throw $e;
+            }
+
+            return redirect()->route('reservations.index')->withErrors($e->errors());
+        }
 
         $classroom = Classroom::query()
             ->whereKey($validated['classroom_id'])

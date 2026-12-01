@@ -144,6 +144,28 @@ class MailSettingTest extends TestCase
         $this->assertStringNotContainsString(self::SECRET, $error);
     }
 
+    /**
+     * 常見的連線失敗（找不到主機、連不上）要先顯示中文說明，原始的英文技術訊息放在後面給資訊人員看，
+     * 不能整句只顯示英文（一般使用者看不懂）。
+     */
+    public function test_failed_test_mail_leads_with_a_chinese_explanation_for_a_connection_error(): void
+    {
+        $this->loginAsAnyUser();
+        $this->put(route('mail-settings.update'), $this->payload());
+
+        Mail::shouldReceive('purge')->once();
+        Mail::shouldReceive('raw')->once()->andThrow(new \RuntimeException(
+            'Connection could not be established with host "smtp.invalid.test:587": stream_socket_client(): php_network_getaddresses: getaddrinfo failed'
+        ));
+
+        $this->post(route('mail-settings.test'), ['recipient' => 'me@example.com'])->assertSessionHas('error');
+
+        $error = session('error');
+        $this->assertStringContainsString('請確認「主機名稱」', $error);
+        // 原始技術訊息還在，只是放在中文說明後面，方便資訊人員判斷。
+        $this->assertStringContainsString('Connection could not be established', $error);
+    }
+
     public function test_test_mail_requires_a_valid_recipient(): void
     {
         $this->loginAsAnyUser();

@@ -87,15 +87,22 @@ class AcceptanceAssigneeTest extends TestCase
         $this->actingAs($manager)->get(route('repairs.index'))->assertDontSee('待驗收的投影機')->assertDontSee('已結案的冷氣')->assertSee('處理中的電腦');
     }
 
-    public function test_an_unrelated_person_cannot_open_an_acceptance_stage_case_but_can_open_the_other_ones(): void
+    public function test_an_unrelated_dispatcher_can_still_open_the_detail_page_but_not_act_on_it(): void
     {
         $manager = $this->makeItManager();
+        $technician = $this->makeTechnician();
         $pendingReview = $this->repair();
         $inProgress = RepairRequest::factory()->create(['status' => RepairRequestStatus::InProgress->value]);
 
-        $this->actingAs($manager)->get(route('repairs.show', $pendingReview))->assertForbidden();
+        // 詳細頁（viewDetail）：能派工的人就算不是這張待驗收案件的相關人，後續還是看得到進度。
+        $this->actingAs($manager)->get(route('repairs.show', $pendingReview))->assertOk();
         $this->actingAs($manager)->get(route('repairs.show', $inProgress))->assertOk();
         $this->actingAs($this->makeUserWithRole('admin', '系統管理員'))->get(route('repairs.show', $pendingReview))->assertOk();
+
+        // 但看得到不代表能再動它：修改、派工、重新指派、取消（view）仍然維持原本的限制。
+        $this->actingAs($manager)->get(route('repairs.edit', $pendingReview))->assertForbidden();
+        $this->actingAs($manager)->post(route('repairs.assign', $pendingReview), ['assigned_to' => $technician->id])->assertForbidden();
+        $this->actingAs($manager)->delete(route('repairs.destroy', $pendingReview))->assertForbidden();
     }
 
     public function test_people_without_the_accept_permission_do_not_get_the_two_status_options(): void

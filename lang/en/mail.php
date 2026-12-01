@@ -22,4 +22,13 @@ return [
         'view_button' => 'View Repair Request',
         'footer' => 'This is an automated message. Contact the IT department with questions.',
     ],
+
+    'cancelled' => [
+        'subject' => '[Repair Cancelled] :title',
+        'heading' => 'Repair Request Cancelled',
+        'intro' => 'Your repair request ":title" has been cancelled and will not be processed further. Contact the IT department if you have questions.',
+        'description_heading' => 'Original issue description:',
+        'view_button' => 'View Repair Request',
+        'footer' => 'This is an automated message. Contact the IT department with questions.',
+    ],
 ];

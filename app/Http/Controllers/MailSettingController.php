@@ -111,6 +111,31 @@ class MailSettingController extends Controller
             $message = str_replace($setting->password, '＊＊＊', $message);
         }
 
-        return mb_strimwidth($message, 0, 300, '…');
+        $message = mb_strimwidth($message, 0, 300, '…');
+
+        // 底層的例外訊息大多是英文技術用語（Symfony Mailer、PHP 網路函式），一般使用者看不懂；
+        // 抓幾種最常見的狀況換成中文說明，原始技術訊息附在後面方便資訊人員判斷，其餘狀況才整句顯示原文。
+        $reason = $this->friendlyReason($message);
+
+        return $reason !== null ? "{$reason}（技術訊息：{$message}）" : $message;
+    }
+
+    /** 常見連線錯誤的中文說明；對不上任何已知狀況回傳 null（由呼叫端顯示原始訊息）。 */
+    private function friendlyReason(string $message): ?string
+    {
+        $patterns = [
+            '找不到這個郵件伺服器主機，請確認「主機名稱」是否正確。' => '/getaddrinfo|php_network_getaddresses|name or service not known/i',
+            '無法連線到郵件伺服器，請確認「主機名稱」與「連接埠」是否正確，或對方是否允許連線。' => '/connection could not be established|connection refused|connection timed out/i',
+            '登入信箱失敗，請確認帳號與密碼是否正確。' => '/expected response code .*but got|authenticate|authentication/i',
+            '加密連線設定有誤，請確認「加密方式」是否符合這個連接埠的要求。' => '/ssl|tls|crypto/i',
+        ];
+
+        foreach ($patterns as $reason => $pattern) {
+            if (preg_match($pattern, $message) === 1) {
+                return $reason;
+            }
+        }
+
+        return null;
     }
 }

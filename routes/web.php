@@ -397,9 +397,12 @@ Route::middleware(['auth', 'active', 'password.fresh'])->group(function () {
     // 看板與詳細頁：所有登入者都能看。
     // ->parameters(...) 讓 resource 路由的網址參數也叫 repair_request，跟下面
     // assign/start/reassign 等動作路由的參數名稱一致（預設縮寫成 {repair} 會讓隱性路由模型綁定對不上）。
+    // ->withTrashed()：取消（軟刪除）後報修人原本的連結還是要打得開（唯讀的「已取消」畫面），
+    // 不要變成 404；其他會改變狀態的動作路由（assign/start/destroy…）沒有加這個，維持原本排除軟刪除的行為。
     Route::resource('repairs', RepairRequestController::class)
         ->parameters(['repairs' => 'repair_request'])
-        ->only(['index', 'show']);
+        ->only(['index', 'show'])
+        ->withTrashed();
 
     // 保養排日期時看設備所在教室的一週課表（權限在控制器內檢查：保養管理或 AI 預防保養管理）。
     Route::get('device-timetable/{device}', [\App\Http\Controllers\TimetableController::class, 'deviceWeek'])->name('devices.timetable');
