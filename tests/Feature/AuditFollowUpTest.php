@@ -3,20 +3,26 @@
 namespace Tests\Feature;
 
 use App\Exports\LowStockPartsExport;
+use App\Models\Classroom;
 use App\Models\MaintenanceOrder;
 use App\Models\MaintenanceResult;
 use App\Models\Part;
+use App\Models\RepairRequest;
+use App\Services\NgToRepairService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Maatwebsite\Excel\Excel as ExcelWriter;
 use Maatwebsite\Excel\Facades\Excel;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\Concerns\CreatesMaintenanceFixtures;
+use Tests\Concerns\CreatesReservations;
 use Tests\TestCase;
 
 /** 獨立檢查（2026-12-02）發現後的修正。 */
 class AuditFollowUpTest extends TestCase
 {
     use CreatesMaintenanceFixtures;
+    use CreatesReservations;
     use RefreshDatabase;
 
     public function test_a_technician_cannot_open_or_convert_the_ng_result_of_someone_elses_order(): void
@@ -82,5 +88,39 @@ class AuditFollowUpTest extends TestCase
 
         $this->post(route('departments.store'), ['name' => '新單位', 'description' => $long, 'is_active' => 1])->assertSessionHasErrors('description');
         $this->assertStringNotContainsString('故障描述', session('errors')->first('description'));
+    }
+
+    public function test_a_dispatcher_without_the_reservation_permission_does_not_see_class_names_in_the_repair_timetable(): void
+    {
+        Carbon::setTestNow('2026-11-02 08:00:00');
+        $this->actingAs($this->makeUser('executive'));
+        $room = Classroom::create(['campus' => '本', 'building' => 'A', 'floor' => '3', 'classroom_code' => 'IT-301', 'name' => '資訊教室一']);
+        $this->makeReservation(['classroom_id' => $room->id, 'requester_id' => $this->makeUser('teacher')->id, 'class_name' => '資九忠',
+            'reservation_date' => '2026-11-03', 'start_time' => '09:10', 'end_time' => '10:00', 'status' => 'approved']);
+        $repair = RepairRequest::factory()->create(['status' => 'pending', 'classroom_id' => $room->id]);
+
+        $body = $this->getJson(route('repairs.timetable', [$repair, 'date' => '2026-11-04']))->assertOk()->json();
+
+        $this->assertStringNotContainsString('資九忠', json_encode($body, JSON_UNESCAPED_UNICODE));
+        $this->assertSame('approved', $body['days'][1]['periods'][2]['reservations'][0]['status']);   // 仍看得到「已借用」
+        Carbon::setTestNow();
+    }
+
+    public function test_cancelling_the_repair_made_from_a_maintenance_ng_puts_the_result_back_to_pending(): void
+    {
+        $admin = $this->makeUser('admin');
+        $device = $this->makeDevice('NGC-1');
+        $order = MaintenanceOrder::factory()->create(['device_id' => $device->id, 'assigned_to' => $admin->id, 'status' => MaintenanceOrder::STATUS_COMPLETED]);
+        $result = MaintenanceResult::factory()->create(['maintenance_order_id' => $order->id, 'result' => 'ng', 'note' => '風扇異音', 'repair_request_id' => null]);
+        app(NgToRepairService::class)->convert($result);
+        $repair = RepairRequest::findOrFail($result->fresh()->repair_request_id);
+
+        $this->actingAs($admin)->delete(route('repairs.destroy', $repair))->assertRedirect();
+
+        $fresh = $result->fresh();
+        $this->assertNull($fresh->repair_request_id);
+        $this->assertSame(MaintenanceResult::NG_CONVERSION_PENDING, $fresh->ng_conversion_status);
+        // 又出現在「待轉報修」，可以重新建單。
+        $this->get(route('repairs.create', ['from_result' => $result->id]))->assertOk()->assertSee('風扇異音');
     }
 }

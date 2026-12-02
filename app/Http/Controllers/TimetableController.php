@@ -349,6 +349,22 @@ class TimetableController extends Controller
             $days[] = ['date' => $dateString, 'weekday' => $day->isoFormat('dddd'), 'notes' => $notesFor ? $notesFor($dateString) : [], 'periods' => $schedule];
         }
 
+        // 預約的班級名稱只給有空間申請審核權限的人與申請人自己（mine）；派工、排保養的人只看到「已借用」。
+        if (! auth()->user()?->hasPermission('reservations.manage')) {
+            foreach ($days as &$dayData) {
+                foreach ($dayData['periods'] as &$periodData) {
+                    foreach ($periodData['reservations'] as &$reservationData) {
+                        if (empty($reservationData['mine'])) {
+                            unset($reservationData['class_name']);
+                        }
+                    }
+                    unset($reservationData);
+                }
+                unset($periodData);
+            }
+            unset($dayData);
+        }
+
         return [
             'classroom' => ['id' => $classroom->id, 'name' => $classroom->name, 'classroom_code' => $classroom->classroom_code],
             'selected_date' => $selectedDate->toDateString(),

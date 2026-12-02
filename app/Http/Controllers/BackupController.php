@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\DatabaseBackup;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Throwable;
 
 /**
@@ -58,7 +60,21 @@ class BackupController extends Controller
             return redirect()->route('backups.index')->with('error', '還原失敗，資料沒有變更：' . $e->getMessage());
         }
 
+        // 目前登入的帳號如果不在那份備份裡（備份之後才建立的帳號），還原後它就不存在了：
+        // 先登出再寫紀錄，不然寫操作紀錄時會因為找不到這個人而出現系統錯誤。
+        $stillExists = User::query()->whereKey(Auth::id())->exists();
+        if (! $stillExists) {
+            Auth::guard('web')->logout();
+            request()->session()->invalidate();
+            request()->session()->regenerateToken();
+        }
+
         AuditLogger::log('restored', null, ['file' => $name, 'before_restore' => $safety], "還原資料庫：{$name}");
+
+        if (! $stillExists) {
+            return redirect()->route('login')
+                ->with('status', '已還原到這份備份。你目前的帳號在那份備份裡不存在，請用備份裡有的帳號重新登入。');
+        }
 
         return redirect()->route('backups.index')
             ->with('success', "已還原到這份備份。還原前的資料也先備份了（{$safety}），需要時可以再還原回來。");

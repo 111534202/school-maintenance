@@ -94,13 +94,13 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (p.is_class) {
                     td = cell((p.course_name || '課程') + '\n' + (p.class_name || ''), 'bg-secondary-subtle text-secondary');
                 } else if (approved.length) {
-                    td = cell('已核准預約\n' + approved[0].class_name, 'bg-secondary-subtle text-secondary');
+                    td = cell('已核准預約\n' + (approved[0].class_name || '已借用'), 'bg-secondary-subtle text-secondary');
                 } else if (start < now) {
                     td = cell('已過', 'text-muted bg-light');
                 } else {
                     let label = '空堂';
                     let cls = 'bg-success-subtle';
-                    if (pending.length) { label = '有待審核預約\n' + pending[0].class_name; cls = 'bg-warning-subtle'; }
+                    if (pending.length) { label = '有待審核預約\n' + (pending[0].class_name || ''); cls = 'bg-warning-subtle'; }
                     if (p.repairs.length) { label += '\n' + (modal.dataset.busyLabel || '已排') + ' #' + p.repairs[0].id; cls = 'bg-info-subtle'; }
                     td = cell(label, cls + ' tt-free');
                     td.tabIndex = 0;

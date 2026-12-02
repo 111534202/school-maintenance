@@ -893,6 +893,12 @@ class RepairRequestController extends Controller
             $current->delete();
             $deviceStatusSync->restoreAfterCancel($current, $wasInProgress);
 
+            // 這張單如果是保養 NG 自動轉出來的：取消後把那筆 NG 結果放回「待轉報修」，
+            // 不然保養工單永遠顯示「已轉報修」，也沒辦法再重新建單。
+            \App\Models\MaintenanceResult::query()
+                ->where('repair_request_id', $current->getKey())
+                ->update(['repair_request_id' => null, 'ng_conversion_status' => \App\Models\MaintenanceResult::NG_CONVERSION_PENDING]);
+
             AuditLogger::log('deleted', $current, ['title' => $current->title, 'status' => $current->status->value], '取消（刪除）報修單「' . $current->title . '」');
 
             return null;

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Department;
+use App\Models\User;
 use App\Services\DatabaseBackup;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -80,6 +81,24 @@ class DatabaseBackupTest extends TestCase
         $this->assertSame('資訊組', Department::where('department_code', 'IT')->value('name'));
         $this->assertNull(Department::where('department_code', 'XX')->first());
         $this->assertTrue(app(DatabaseBackup::class)->all()->contains('reason', 'before-restore'));
+    }
+
+    public function test_restoring_as_an_account_that_is_not_in_the_backup_logs_out_instead_of_failing(): void
+    {
+        $first = $this->admin();
+        $name = app(DatabaseBackup::class)->create('manual');
+
+        // 備份之後才建立的管理員：還原後這個帳號就不存在了。
+        $late = $this->makeUserWithRole('admin', '後來的管理員');
+        $this->actingAs($late);
+
+        $this->post(route('backups.restore', $name))
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('status');
+
+        $this->assertGuest();
+        $this->assertNull(User::find($late->id));
+        $this->assertNotNull(User::find($first->id));
     }
 
     public function test_old_backups_are_removed_after_the_keep_days_but_the_newest_is_kept(): void
