@@ -56,6 +56,9 @@
                 <form method="POST" action="{{ route('login') }}">
                     {{-- 表單防偽 token（CSRF）：Laravel 要求所有 POST 表單都要有。 --}}
                     @csrf
+                    @if (request('next') === \App\Http\Controllers\Auth\LoginController::NEXT_RESERVATION)
+                        <input type="hidden" name="next" value="{{ \App\Http\Controllers\Auth\LoginController::NEXT_RESERVATION }}">
+                    @endif
                     <div class="mb-3">
                         <label for="login" class="form-label">帳號 <span class="text-danger">*</span></label>
                         {{-- 帳號欄位；old('login') 會在登入失敗導回時，自動帶回剛剛輸入的帳號（密碼則不會帶回）。 --}}

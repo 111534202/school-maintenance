@@ -92,11 +92,10 @@ Route::middleware('throttle:60,1')->group(function () {
     Route::get('/schedule', [ClassroomReservationController::class, 'browse'])->name('schedule');
     Route::get('/schedule/timetable/week', [\App\Http\Controllers\TimetableController::class, 'publicWeek'])
         ->name('schedule.timetable.week');
-    // 從查詢課表頁按「登入」：登入後直接回到空間預約。
+    // 從查詢課表頁按「登入」：登入後直接回到空間預約（登入頁網址帶 next=reservation，只有這個入口會帶）。
+    // 沒登入就直接開空間預約頁、被擋下後再登入的人，登入後仍然回主控台。
     Route::get('/schedule/login', function () {
-        session()->put('url.intended', route('reservations.create'));
-
-        return redirect()->route('login');
+        return redirect()->route('login', ['next' => \App\Http\Controllers\Auth\LoginController::NEXT_RESERVATION]);
     })->name('schedule.login');
 });
 

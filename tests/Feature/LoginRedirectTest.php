@@ -49,9 +49,43 @@ class LoginRedirectTest extends TestCase
     {
         $user = $this->userWithPassword();
 
-        $this->get(route('schedule.login'))->assertRedirect(route('login'));
+        $this->get(route('schedule.login'))->assertRedirect(route('login', ['next' => 'reservation']));
+        // 登入頁帶著 next=reservation 時，表單裡有對應的隱藏欄位。
+        $this->get(route('login', ['next' => 'reservation']))->assertOk()->assertSee('name="next" value="reservation"', false);
+
+        $this->post(route('login'), ['login' => $user->email, 'password' => 'Passw0rd!x', 'next' => 'reservation'])
+            ->assertRedirect(route('reservations.create'));
+    }
+
+    public function test_opening_the_reservation_page_without_logging_in_then_signing_in_goes_to_the_dashboard(): void
+    {
+        $user = $this->userWithPassword();
+
+        // 沒登入直接開空間預約頁：被擋下導到登入頁（Laravel 會記住想去的頁面），登入後仍回主控台。
+        $this->get(route('reservations.create'))->assertRedirect(route('login'));
+        $this->get(route('login'))->assertOk()->assertDontSee('name="next"', false);
 
         $this->post(route('login'), ['login' => $user->email, 'password' => 'Passw0rd!x'])
-            ->assertRedirect(route('reservations.create'));
+            ->assertRedirect(route('dashboard'));
+    }
+
+    public function test_pressing_the_schedule_login_button_earlier_does_not_leak_into_a_later_normal_login(): void
+    {
+        $user = $this->userWithPassword();
+
+        $this->get(route('schedule.login'));                  // 按過查詢課表頁的「登入」，但沒有登入
+        $this->get(route('reservations.create'));              // 之後直接開空間預約頁、被擋下
+        $this->get(route('login'));                            // 走一般登入畫面（網址沒有 next）
+
+        $this->post(route('login'), ['login' => $user->email, 'password' => 'Passw0rd!x'])
+            ->assertRedirect(route('dashboard'));
+    }
+
+    public function test_an_unknown_next_value_is_ignored(): void
+    {
+        $user = $this->userWithPassword();
+
+        $this->post(route('login'), ['login' => $user->email, 'password' => 'Passw0rd!x', 'next' => 'https://evil.example'])
+            ->assertRedirect(route('dashboard'));
     }
 }

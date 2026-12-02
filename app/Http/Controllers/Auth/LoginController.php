@@ -30,6 +30,9 @@ class LoginController extends Controller
     private const MAX_ATTEMPTS_PER_IP = 20;
     private const DECAY_SECONDS = 300;
 
+    /** 登入頁網址的 next 參數：從公開「查詢課表」頁按「登入」進來的，登入後才回空間預約。 */
+    public const NEXT_RESERVATION = 'reservation';
+
     /** 顯示登入表單（GET /login）。 */
     public function showLoginForm()
     {
@@ -79,11 +82,13 @@ class LoginController extends Controller
             // forceFill：略過 $fillable 保護直接寫入欄位，因為最後登入時間是系統寫的，不是使用者填的。
             Auth::user()->forceFill(['last_login_at' => now()])->save();
             AuditLogger::log('logged_in', Auth::user(), [], __('audit.messages.login', ['name' => Auth::user()->name]));
-            // 登入後一律回到主控台，不回到上次最後停留的畫面（登出後再登入、登入逾時後重新登入都一樣）。
-            // 唯一例外：從公開「查詢課表」頁按「登入」是要去申請空間預約（routes/web.php 的 schedule.login），這個要保留。
-            $intended = (string) $request->session()->pull('url.intended', '');
-            if ($intended !== '' && parse_url($intended, PHP_URL_PATH) === parse_url(route('reservations.create', [], false), PHP_URL_PATH)) {
-                return redirect($intended);
+            // 登入後一律回到主控台，不回到上次最後停留的畫面（登出後再登入、登入逾時後重新登入都一樣）；
+            // 沒登入就直接開空間預約頁、被擋下後再登入，也是回主控台。
+            // 唯一例外：公開「查詢課表」頁上的「登入」按鈕（routes/web.php 的 schedule.login）是要去申請空間預約，
+            // 它會在登入頁網址帶上 next=reservation，表單原樣送回來，這時才回到空間預約。
+            $request->session()->forget('url.intended');
+            if ($request->input('next') === self::NEXT_RESERVATION) {
+                return redirect()->route('reservations.create');
             }
 
             return redirect()->route('dashboard');

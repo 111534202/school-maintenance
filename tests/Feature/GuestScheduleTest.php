@@ -102,8 +102,8 @@ class GuestScheduleTest extends TestCase
 
     public function test_login_button_returns_to_the_reservation_page_after_signing_in(): void
     {
-        $this->get(route('schedule.login'))->assertRedirect(route('login'));
-        $this->assertSame(route('reservations.create'), session('url.intended'));
+        // 登入頁網址帶 next=reservation，登入時表單把它送回來，才會回到空間預約（見 LoginRedirectTest）。
+        $this->get(route('schedule.login'))->assertRedirect(route('login', ['next' => 'reservation']));
     }
 
     // 以下兩個測試同步自 integrate/all f3a55bf：免登入時不洩漏課程班級、課名與報修單標題。
