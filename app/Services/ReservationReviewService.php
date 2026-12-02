@@ -52,7 +52,8 @@ class ReservationReviewService
      * 拒絕原因（選填）套用在這次被拒絕的時段。
      *
      * 回傳 ['type' => reviewed|already_reviewed|unavailable|conflict|is_all_or_nothing|incomplete, ...]：
-     * - reviewed 附上 'status'（整筆的新狀態）與 'auto_rejected'（因此被自動拒絕的其他申請時段數）。
+     * - reviewed 附上 'status'（整筆的新狀態）、'auto_rejected'（因此被自動拒絕的其他申請時段數）
+     *   與 'auto_rejected_details'（逐筆：班級、是否整筆、被拒絕的日期節次）。
      * - conflict：要同意的時段已核准給別人；附上 'slots'。整筆制的申請這時會整筆自動拒絕（'whole_rejected' => true）。
      */
     public function review(ClassroomReservation $reservation, User $reviewer, array $decisions, ?string $reason = null): array
@@ -124,7 +125,12 @@ class ReservationReviewService
             // 和剛同意的時段重疊的其他待審核時段：自動拒絕（整筆制的申請整筆拒絕）。
             $autoRejected = $this->rejectOverlapping($locked, $approving);
 
-            return ['type' => 'reviewed', 'status' => $locked->status, 'auto_rejected' => $autoRejected];
+            return [
+                'type' => 'reviewed',
+                'status' => $locked->status,
+                'auto_rejected' => array_sum(array_column($autoRejected, 'count')),
+                'auto_rejected_details' => $autoRejected,
+            ];
         }, 3);   // 兩位審核人員同時按下時資料庫可能互鎖，重試最多 3 次
     }
 
@@ -165,7 +171,7 @@ class ReservationReviewService
                     return 0;
                 }
 
-                return $this->rejectConflictingSlots($locked, $conflicts);
+                return $this->rejectConflictingSlots($locked, $conflicts)['count'];
             });
         }
 
@@ -268,39 +274,98 @@ class ReservationReviewService
             ->get();
     }
 
-    /** 剛同意的時段：把重疊的其他待審核時段自動拒絕。回傳拒絕的時段數。 */
-    private function rejectOverlapping(ClassroomReservation $approvedReservation, Collection $approvedSlots): int
+    /**
+     * 剛同意的時段：把重疊的其他待審核時段自動拒絕。
+     * 回傳逐筆的結果（班級、是否整筆、被拒絕的日期節次），訊息才能說清楚是哪一筆的哪幾節。
+     *
+     * @return list<array{class_name: string, whole: bool, count: int, text: string}>
+     */
+    private function rejectOverlapping(ClassroomReservation $approvedReservation, Collection $approvedSlots): array
     {
         $byReservation = [];
         foreach ($approvedSlots as $slot) {
             foreach ($this->overlappingUndecidedSlots($approvedReservation, $slot) as $other) {
-                $byReservation[$other->classroom_reservation_id][] = ['slot' => $other, 'class_name' => $approvedReservation->class_name];
+                $byReservation[$other->classroom_reservation_id][$other->id] = ['slot' => $other, 'class_name' => $approvedReservation->class_name];
             }
         }
 
-        $count = 0;
+        $details = [];
         foreach ($byReservation as $reservationId => $conflicts) {
             $other = ClassroomReservation::query()->whereKey($reservationId)->lockForUpdate()->first();
             if ($other && ! $other->isReviewed()) {
-                $count += $this->rejectConflictingSlots($other, $conflicts);
+                $details[] = ['class_name' => $other->class_name] + $this->rejectConflictingSlots($other, array_values($conflicts));
             }
         }
 
-        return $count;
+        return $details;
     }
 
     /**
-     * 把和已核准時段重疊的時段拒絕；整筆制的申請整筆拒絕。回傳拒絕的時段數。
+     * 審核參考：同意這筆申請的時段後，其他申請裡會被自動拒絕的時段（審核頁的黃色提醒框與確認視窗用）。
+     * 'triggers' 是這筆申請裡造成重疊的時段 id：審核人員把那些節次都改成「拒絕」時，這一項就不會發生。
+     * 整筆制的申請只要有一節重疊就整筆拒絕，所以列出它所有還沒審核的時段。
+     *
+     * @return list<array{class_name: string, whole: bool, count: int, text: string, triggers: list<int>}>
+     */
+    public function autoRejectPreview(ClassroomReservation $reservation): array
+    {
+        $groups = [];
+        foreach ($reservation->slots()->whereNull('status')->get() as $slot) {
+            foreach ($this->overlappingUndecidedSlots($reservation, $slot) as $other) {
+                $group = &$groups[$other->classroom_reservation_id];
+                $group['reservation'] = $other->reservation;
+                $group['triggers'][] = $slot->id;
+                $group['slots'][$other->id]['slot'] = $other;
+                $group['slots'][$other->id]['triggers'][] = $slot->id;
+                unset($group);
+            }
+        }
+
+        $items = [];
+        foreach ($groups as $group) {
+            $other = $group['reservation'];
+            if ($other->is_all_or_nothing) {
+                $all = $other->slots()->whereNull('status')->get();
+                $items[] = [
+                    'class_name' => $other->class_name, 'whole' => true, 'count' => $all->count(),
+                    'text' => self::slotsText($all), 'triggers' => array_values(array_unique($group['triggers'])),
+                ];
+
+                continue;
+            }
+            foreach ($group['slots'] as $entry) {
+                $items[] = [
+                    'class_name' => $other->class_name, 'whole' => false, 'count' => 1,
+                    'text' => self::slotsText([$entry['slot']]), 'triggers' => array_values(array_unique($entry['triggers'])),
+                ];
+            }
+        }
+
+        return $items;
+    }
+
+    /** 把時段列成「2026-11-27 第 1 節、第 2 節，2026-11-28 第 3 節」：依時間排序，同一天合併。 */
+    public static function slotsText(iterable $slots): string
+    {
+        $byDate = collect($slots)
+            ->sortBy(fn (ClassroomReservationSlot $slot) => $slot->reservation_date->format('Y-m-d') . ' ' . $slot->start_time)
+            ->groupBy(fn (ClassroomReservationSlot $slot) => $slot->reservation_date->format('Y-m-d'));
+
+        return $byDate->map(fn ($day, $date) => $date . ' ' . $day->map->periodOrTime()->implode('、'))->implode('，');
+    }
+
+    /**
+     * 把和已核准時段重疊的時段拒絕；整筆制的申請整筆拒絕。回傳是否整筆、拒絕的時段數與日期節次。
      *
      * @param  list<array{slot: ClassroomReservationSlot, class_name: string}>  $conflicts
      */
-    private function rejectConflictingSlots(ClassroomReservation $reservation, array $conflicts): int
+    private function rejectConflictingSlots(ClassroomReservation $reservation, array $conflicts): array
     {
         if ($reservation->is_all_or_nothing) {
-            $count = $reservation->slots()->whereNull('status')->count();
+            $all = $reservation->slots()->whereNull('status')->get();
             $this->autoReject($reservation, $this->conflictReason(['slot' => $conflicts[0]['slot']->label(), 'class_name' => $conflicts[0]['class_name']], true));
 
-            return $count;
+            return ['whole' => true, 'count' => $all->count(), 'text' => self::slotsText($all)];
         }
 
         foreach ($conflicts as $conflict) {
@@ -318,7 +383,7 @@ class ReservationReviewService
             'rejected_slots' => array_map(fn ($c) => $c['slot']->label(), $conflicts),
         ], '系統自動拒絕重疊時段：' . $reservation->class_name);
 
-        return count($conflicts);
+        return ['whole' => false, 'count' => count($conflicts), 'text' => self::slotsText(array_column($conflicts, 'slot'))];
     }
 
     /**

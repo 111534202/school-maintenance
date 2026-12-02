@@ -161,12 +161,15 @@ class ReservationReviewTest extends TestCase
         $c = $this->request([[4, '13:00', '14:00']], ['class_name' => 'C 班']);
         $manager = $this->makeUserWithRole('it_manager', '資訊組主管');
 
-        // A 沒有選整筆：同意 B 只會拒絕 A 重疊的那一節，所以不另外提醒。
+        // A 沒有選整筆：同意 B 只會拒絕 A 重疊的那一節；審核 B 時先列出是 A 班的哪一天第幾節，不重疊的 C 班不列。
+        $day = now()->addDays(4)->format('Y-m-d');
         $this->actingAs($manager)->get(route('reservations.show', $b))
-            ->assertDontSee('會整筆自動拒絕')->assertDontSee('A 班')->assertDontSee('C 班');
+            ->assertSee('下列其他申請的時段因為重疊會自動拒絕')
+            ->assertSee("A 班：{$day} 09:00–10:00")
+            ->assertDontSee('整筆 2 節')->assertDontSee('C 班');
 
         $this->post(route('reservations.approve', $b))
-            ->assertSessionHas('success', '預約已核准。其他申請裡重疊的 1 節已自動拒絕。');
+            ->assertSessionHas('success', "預約已核准。以下時段因重疊已自動拒絕：「A 班」{$day} 09:00–10:00。");
 
         // A 的第 5 節自動拒絕，第 6 節仍待審核、可以同意。
         $a->refresh();
@@ -196,11 +199,15 @@ class ReservationReviewTest extends TestCase
             ->assertSee('<dd class="rd-wrap rd-full text-danger fw-bold">其中一節無法借用就整筆不要</dd>', false)
             ->assertDontSee('借用方式');
         // 審核 B 時先提醒：A 選了整筆，同意 B 會讓 A 整筆自動拒絕。
-        $this->get(route('reservations.show', $b))->assertSee('會整筆自動拒絕')->assertSee('A 班（重疊');
+        $day = now()->addDays(4)->format('Y-m-d');
+        $this->get(route('reservations.show', $b))
+            ->assertSee("A 班：{$day} 09:00–10:00、10:10–11:00")
+            ->assertSee('整筆 2 節都會拒絕');
         $this->post(route('reservations.review', $a), ['decisions' => [$a->slots[0]->id => 'approved', $a->slots[1]->id => 'rejected']])
             ->assertSessionHas('error', '申請人選了「其中一節無法借用就整筆不要」，只能全部同意或全部拒絕。');
 
-        $this->post(route('reservations.approve', $b))->assertSessionHas('success');
+        $this->post(route('reservations.approve', $b))
+            ->assertSessionHas('success', "預約已核准。以下時段因重疊已自動拒絕：「A 班」整筆 2 節（{$day} 09:00–10:00、10:10–11:00）。");
 
         $a->refresh();
         $this->assertSame('rejected', $a->status);

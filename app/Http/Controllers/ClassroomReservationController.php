@@ -188,20 +188,16 @@ class ClassroomReservationController extends Controller
         $reviewService->sweep();
         $reservation->refresh()->load(['classroom', 'requester', 'reviewer', 'slots']);
 
-        // 審核參考：同意後會「整筆」自動拒絕的其他申請（重疊、而且選了「其中一節無法借用就整筆不要」的）。
-        // 只拒絕重疊那一節的申請不列出來（那些申請的其他節次仍可審核）。
-        $willAutoReject = $canManage && ! $reservation->isReviewed()
-            ? array_values(array_filter(
-                $reviewService->overlappingPending($reservation),
-                fn (array $other) => (bool) $other['reservation']->is_all_or_nothing
-            ))
+        // 審核參考：同意後，其他申請裡會被自動拒絕的時段（哪個班級、哪天第幾節；整筆制的申請整筆拒絕）。
+        $autoRejectPreview = $canManage && ! $reservation->isReviewed()
+            ? $reviewService->autoRejectPreview($reservation)
             : [];
 
         // 教室目前在等待維修的設備（審核時參考）；暫停預約時不能核准。
         $repairNotices = ClassroomRepairNotices::for([$reservation->classroom_id], withTitles: $request->user()->hasPermission('reservations.manage'))[$reservation->classroom_id] ?? [];
         $classroomSuspended = ClassroomRepairNotices::isSuspended((int) $reservation->classroom_id);
 
-        return view('reservations.show', compact('reservation', 'canManage', 'repairNotices', 'classroomSuspended', 'willAutoReject'));
+        return view('reservations.show', compact('reservation', 'canManage', 'repairNotices', 'classroomSuspended', 'autoRejectPreview'));
     }
 
     /**
@@ -634,7 +630,26 @@ class ClassroomReservationController extends Controller
                 ClassroomReservation::STATUS_PARTIALLY_APPROVED => '預約已部分核准。',
                 ClassroomReservation::STATUS_REJECTED => '預約已拒絕。',
                 default => '已儲存審核結果。',
-            } . (($result['auto_rejected'] ?? 0) > 0 ? "其他申請裡重疊的 {$result['auto_rejected']} 節已自動拒絕。" : '')),
+            } . $this->autoRejectedMessage($result['auto_rejected_details'] ?? [])),
         };
+    }
+
+    /**
+     * 核准後被自動拒絕的其他申請，逐筆列出：
+     * 以下時段因重疊已自動拒絕：「A 班」整筆 3 節（2026-11-27 第 1 節、第 2 節、第 3 節）；「B 班」2026-11-27 第 3 節。
+     *
+     * @param  list<array{class_name: string, whole: bool, count: int, text: string}>  $details
+     */
+    private function autoRejectedMessage(array $details): string
+    {
+        if (! $details) {
+            return '';
+        }
+
+        $parts = array_map(fn (array $d) => $d['whole']
+            ? "「{$d['class_name']}」整筆 {$d['count']} 節（{$d['text']}）"
+            : "「{$d['class_name']}」{$d['text']}", $details);
+
+        return '以下時段因重疊已自動拒絕：' . implode('；', $parts) . '。';
     }
 }

@@ -134,7 +134,7 @@
     @if ($canReview)
         @php($conflictTexts = collect(app(\App\Services\ReservationReviewService::class)->conflictLabels($reservation, $undecided))->keyBy('slot'))
         <form method="POST" action="{{ route('reservations.review', $reservation) }}" class="mt-4" id="reviewForm"
-            data-confirm="確定要送出這筆申請的審核結果嗎？{{ $willAutoReject ? '同意的節次如果和其他待審核申請重疊，那些節次會自動拒絕。' : '' }}" data-confirm-ok="確認送出">
+            data-confirm="確定要送出這筆申請的審核結果嗎？" data-confirm-ok="確認送出" data-confirm-variant="primary">
             @csrf
             <div class="fw-semibold mb-2">
                 審核
@@ -173,12 +173,19 @@
                 placeholder="例如：該時段已安排設備維護" value="{{ old('rejection_reason') }}">
             @error('rejection_reason')<div class="invalid-feedback">{{ $message }}</div>@enderror
 
-            @if ($willAutoReject)
-                <div class="alert alert-warning small mt-3 mb-0">
-                    <i class="bi bi-exclamation-triangle me-1"></i>同意後，下列申請因為時段重疊、而且選了「其中一節無法借用就整筆不要」，會整筆自動拒絕：
+            {{-- 同意後會被自動拒絕的其他申請時段：只列出「造成重疊的節次」目前選同意的項目（改成拒絕就不會發生，下面的程式會隱藏）。 --}}
+            @if ($autoRejectPreview)
+                <div class="alert alert-warning small mt-3 mb-0" id="autoRejectPreview">
+                    <i class="bi bi-exclamation-triangle me-1"></i>同意後，下列其他申請的時段因為重疊會自動拒絕：
                     <ul class="mb-0 mt-1 ps-3">
-                        @foreach ($willAutoReject as $other)
-                            <li>{{ $other['reservation']->class_name }}（重疊 {{ $other['slot'] }}）</li>
+                        @foreach ($autoRejectPreview as $item)
+                            <li data-triggers="{{ implode(',', $item['triggers']) }}" data-class="{{ $item['class_name'] }}"
+                                data-text="{{ $item['whole'] ? "整筆 {$item['count']} 節（{$item['text']}）" : $item['text'] }}">
+                                {{ $item['class_name'] }}：{{ $item['text'] }}
+                                @if ($item['whole'])
+                                    <span class="text-danger">（選了「其中一節無法借用就整筆不要」，整筆 {{ $item['count'] }} 節都會拒絕）</span>
+                                @endif
+                            </li>
                         @endforeach
                     </ul>
                 </div>
@@ -207,6 +214,29 @@
                         form.querySelectorAll('input[type=radio][value="' + event.target.value + '"]:not(:disabled)').forEach(function (r) { r.checked = true; });
                     });
                 }
+                // 會被自動拒絕的其他申請：造成重疊的節次都改成拒絕時就隱藏；確認視窗也逐筆列出（班級＋日期節次）。
+                var preview = document.getElementById('autoRejectPreview');
+                function refreshPreview() {
+                    var rows = [];
+                    if (preview) {
+                        preview.querySelectorAll('li[data-triggers]').forEach(function (li) {
+                            var active = li.getAttribute('data-triggers').split(',').some(function (id) {
+                                var radio = document.getElementById('approve_' + id);
+                                return radio && radio.checked;
+                            });
+                            li.classList.toggle('d-none', !active);
+                            if (active) rows.push([li.getAttribute('data-class'), li.getAttribute('data-text')]);
+                        });
+                        preview.classList.toggle('d-none', rows.length === 0);
+                    }
+                    form.setAttribute('data-confirm', rows.length
+                        ? '確定要送出這筆申請的審核結果嗎？下列其他申請的時段會因重疊自動拒絕：'
+                        : '確定要送出這筆申請的審核結果嗎？');
+                    form.setAttribute('data-confirm-detail', JSON.stringify(rows));
+                }
+                form.addEventListener('change', refreshPreview);
+                form.querySelectorAll('[data-decide-all]').forEach(function (b) { b.addEventListener('click', refreshPreview); });
+                refreshPreview();
             })();
         </script>
     @endif
