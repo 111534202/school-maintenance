@@ -59,6 +59,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // 匯出 Excel：只有真正的空值（null）才留白，數字 0 要寫成 0（預設會把 0 當成空值略過）。
+        config(['excel.exports.strict_null_comparison' => true]);
+
         // 全站已使用 Bootstrap 5，分頁元件也要用 Bootstrap 樣式，
         // 否則 Laravel 預設的 Tailwind 分頁在沒有 Tailwind CSS 時會破版（箭頭變超大）。
         Paginator::useBootstrapFive();

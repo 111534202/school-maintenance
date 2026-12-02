@@ -48,8 +48,8 @@ class UserImporter extends BulkImporter
             ['key' => 'account', 'label' => '帳號', 'required' => true, 'example' => 'wang.xm', 'note' => '3～30 字，只能用英文、數字與 . _ -；不可重複（含已刪除的帳號）。'],
             ['key' => 'email', 'label' => 'Email', 'required' => true, 'example' => 'wang.xm@example.edu.tw', 'note' => '不可重複；「忘記密碼」會寄到這個信箱。'],
             ['key' => 'phone', 'label' => '電話', 'required' => false, 'example' => '0912-345-678', 'note' => '可不填。'],
-            ['key' => 'role', 'label' => '身分', 'required' => true, 'example' => '教師', 'note' => '填身分名稱或代碼（見「身分一覽」工作表）。'],
-            ['key' => 'department', 'label' => '部門', 'required' => false, 'example' => '資訊組', 'note' => '填啟用中的部門名稱（見「部門一覽」工作表），可不填。'],
+            ['key' => 'role', 'label' => '身分', 'required' => true, 'example' => '教師／教室管理人', 'note' => '填身分名稱或代碼（見「身分一覽」工作表）。'],
+            ['key' => 'department', 'label' => '部門', 'required' => false, 'example' => '資訊工程系', 'note' => '填啟用中的部門名稱（見「部門一覽」工作表），可不填。'],
             ['key' => 'password', 'label' => '初始密碼', 'required' => false, 'example' => '', 'note' => '至少 8 碼；不填的話，本人到登入頁按「忘記密碼」用 Email 領臨時密碼。不論有沒有填，第一次登入都要先設定新密碼。'],
             ['key' => 'is_active', 'label' => '啟用', 'required' => false, 'example' => '是', 'note' => '是／否；不填就是「是」。'],
         ];

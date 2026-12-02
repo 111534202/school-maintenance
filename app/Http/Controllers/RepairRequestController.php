@@ -524,7 +524,8 @@ class RepairRequestController extends Controller
     }
 
     /**
-     * 找出「還沒轉成報修單的 NG 保養結果」：結果是 NG、還沒有報修單，而且目前登入者有保養檢視權限。
+     * 找出「還沒轉成報修單的 NG 保養結果」：結果是 NG、還沒有報修單，目前登入者有保養檢視權限，
+     * 而且看得到那張保養工單（維修人員只看得到指派給自己的）。
      * 找不到或不符合條件就回 null（網址帶亂數編號也不會洩漏任何資料）。
      */
     private function pendingNgResult(int $id): ?\App\Models\MaintenanceResult
@@ -534,7 +535,7 @@ class RepairRequestController extends Controller
         }
         $result = \App\Models\MaintenanceResult::with(['maintenanceOrder.device', 'executor'])->find($id);
 
-        return $result && $result->isNg() && $result->repair_request_id === null ? $result : null;
+        return $result && $result->isNg() && $result->repair_request_id === null && $result->maintenanceOrder?->isVisibleTo(Auth::user()) ? $result : null;
     }
 
     /**

@@ -52,7 +52,7 @@ class RoleController extends Controller
     /** 接收新增表單（POST /roles）。 */
     public function store(Request $request)
     {
-        $data = $request->validate($this->rules());
+        $data = $request->validate($this->rules(), [], ['description' => '說明']);
 
         $role = Role::create([
             'name' => $data['name'],
@@ -78,7 +78,7 @@ class RoleController extends Controller
     /** 接收編輯表單（PUT /roles/{role}）：改名稱、說明、權限勾選。 */
     public function update(Request $request, Role $role)
     {
-        $data = $request->validate($this->rules($role));
+        $data = $request->validate($this->rules($role), [], ['description' => '說明']);
 
         // 記住修改前實際生效的權限，等下才算得出「新增了哪些、移除了哪些」寫進操作紀錄。
         $before = $role->effectivePermissions();

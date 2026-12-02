@@ -42,7 +42,7 @@ class DeviceImporter extends BulkImporter
             ['key' => 'model', 'label' => '型號', 'required' => false, 'example' => 'EB-X06', 'note' => '可不填。'],
             ['key' => 'serial_number', 'label' => '序號', 'required' => false, 'example' => 'SN123456', 'note' => '可不填。'],
             ['key' => 'warranty_end_date', 'label' => '保固到期日', 'required' => false, 'example' => '2027-12-31', 'note' => '格式 2027-12-31 或 2027/12/31，可不填。'],
-            ['key' => 'classroom', 'label' => '教室', 'required' => true, 'example' => 'A101', 'note' => '填教室代碼（見「教室一覽」工作表）；停用的教室不能放新設備。'],
+            ['key' => 'classroom', 'label' => '教室', 'required' => true, 'example' => 'IT-301', 'note' => '填教室代碼（見「教室一覽」工作表）；停用的教室不能放新設備。'],
             ['key' => 'status', 'label' => '狀態', 'required' => false, 'example' => '正常', 'note' => '正常、維修中、已淘汰、停用；不填就是「正常」。'],
             ['key' => 'is_core', 'label' => '核心設備', 'required' => false, 'example' => '否', 'note' => '是／否；不填就是「否」。'],
         ];
@@ -118,7 +118,11 @@ class DeviceImporter extends BulkImporter
         $core === null ? $errors[] = '核心設備請填「是」或「否」' : $data['is_core'] = $core;
 
         $date = $this->toDate($row['warranty_end_date'] ?? '');
-        $date === false ? $errors[] = '保固到期日格式不對（請填 2027-12-31）' : $data['warranty_end_date'] = $date?->toDateString();
+        if ($date === false || ($date && ($date->year < 2000 || $date->year > 2099))) {
+            $errors[] = '保固到期日格式不對或超出範圍（請填 2000～2099 年的真實日期，例如 2027-12-31）';
+        } else {
+            $data['warranty_end_date'] = $date?->toDateString();
+        }
 
         return [$errors, $data];
     }

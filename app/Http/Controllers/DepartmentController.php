@@ -128,6 +128,6 @@ class DepartmentController extends Controller
             'department_code' => ['nullable', 'string', 'max:30', 'regex:/^[A-Za-z0-9._-]+$/', Rule::unique('departments', 'department_code')->ignore($department?->id)],
             'description' => ['nullable', 'string', 'max:255'],   // 說明：可不填
             'is_active' => ['required', 'boolean'],               // 是否啟用：true / false
-        ]);
+        ], [], ['description' => '說明']);   // 全站的 description 預設叫「故障描述」，這裡是「說明」
     }
 }

@@ -24,6 +24,7 @@ class MaintenanceCompletionRateService
 {
     /**
      * @param  int|null  $deviceId  只看特定設備時帶入；null 代表全部設備
+     * @param  \App\Models\User|null  $viewer  帶入時只算這個人看得到的工單（維修人員只算指派給自己的）；null 代表全部
      * @return array{
      *     from: string,
      *     to: string,
@@ -33,12 +34,13 @@ class MaintenanceCompletionRateService
      *     rate: float|null,
      * }
      */
-    public function forPeriod(?Carbon $from = null, ?Carbon $to = null, ?int $deviceId = null): array
+    public function forPeriod(?Carbon $from = null, ?Carbon $to = null, ?int $deviceId = null, ?\App\Models\User $viewer = null): array
     {
         $from = ($from ?? Carbon::now()->startOfMonth())->startOfDay();
         $to = ($to ?? Carbon::now()->endOfMonth())->endOfDay();
 
         $query = MaintenanceOrder::query()
+            ->when($viewer, fn ($q) => $q->visibleTo($viewer))
             ->whereBetween('scheduled_date', [$from->toDateString(), $to->toDateString()])
             ->where('status', '!=', MaintenanceOrder::STATUS_ABORTED)   // 設備淘汰而中止的工單不算「應完成」
             ->when($deviceId, fn ($q) => $q->where('device_id', $deviceId));

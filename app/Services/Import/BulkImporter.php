@@ -233,7 +233,10 @@ abstract class BulkImporter
         if ($value === '') {
             return null;
         }
-        if (preg_match('/^\d{4}[-\/.]\d{1,2}[-\/.]\d{1,2}$/', $value)) {
+        if (preg_match('/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/', $value, $m)) {
+            if (! checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
+                return false;   // 例如 2020-02-30：Carbon 會悄悄改成 03-01，這裡直接擋下
+            }
             try {
                 return Carbon::parse(str_replace(['/', '.'], '-', $value))->startOfDay();
             } catch (\Throwable) {

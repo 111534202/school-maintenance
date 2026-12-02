@@ -27,6 +27,6 @@ class MaintenanceCompletionRateController extends Controller
         $to = $request->filled('to') ? Carbon::parse($request->string('to')) : null;
         $deviceId = $request->filled('device_id') ? $request->integer('device_id') : null;
 
-        return response()->json($service->forPeriod($from, $to, $deviceId));
+        return response()->json($service->forPeriod($from, $to, $deviceId, $request->user()));
     }
 }

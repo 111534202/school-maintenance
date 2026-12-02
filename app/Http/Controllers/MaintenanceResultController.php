@@ -24,6 +24,9 @@ class MaintenanceResultController extends Controller
      */
     public function create(MaintenanceOrder $maintenanceOrder): View|RedirectResponse
     {
+        // 先確認這張工單是不是自己看得到的，不然從導向就能猜出別人工單的狀態。
+        abort_unless($maintenanceOrder->isVisibleTo(request()->user()), 403, '這張保養工單不是指派給你的。');
+
         // 已經回報過（例如按上一頁又重按、開了兩個分頁）：導回工單頁並用中文說明，不要出現英文錯誤頁。
         if ($maintenanceOrder->status === MaintenanceOrder::STATUS_ABORTED) {
             return redirect()->route('maintenance-orders.show', $maintenanceOrder)->with('error', '這張保養工單已因設備淘汰中止，不能回報保養結果。');
@@ -60,6 +63,8 @@ class MaintenanceResultController extends Controller
      */
     public function store(StoreMaintenanceResultRequest $request, MaintenanceOrder $maintenanceOrder, NgToRepairService $ngToRepairService, PartStockService $stock, AttachmentUploader $attachmentUploader): RedirectResponse
     {
+        abort_unless($maintenanceOrder->isVisibleTo($request->user()), 403, '這張保養工單不是指派給你的。');
+
         if ($maintenanceOrder->status === MaintenanceOrder::STATUS_ABORTED) {
             return redirect()->route('maintenance-orders.show', $maintenanceOrder)->with('error', '這張保養工單已因設備淘汰中止，不能回報保養結果。');
         }
