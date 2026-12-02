@@ -52,6 +52,8 @@ Windows 上 PHP 內建伺服器（`php artisan serve`）會隨機把較大的回
 
 Linux／macOS 或正式環境用 Apache、nginx（PHP-FPM），開發時也可以用 `php artisan serve --host=127.0.0.1 --port=8000`。
 
+**換一台電腦要展示？** 照 [docs/展示電腦準備與AI自動操作指引.md](docs/展示電腦準備與AI自動操作指引.md) 做（展示用腳本在 `tools/demo/`，可以交給 AI 照著執行）。
+
 `migrate:fresh` 會**清空整個資料庫**再重建，只在本機開發使用。已經有資料、只想套用新的資料表變更時，用 `php artisan migrate`。
 
 ## 示範帳號
