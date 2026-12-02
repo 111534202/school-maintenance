@@ -309,6 +309,7 @@ class ReservationReviewService
      */
     public function autoRejectPreview(ClassroomReservation $reservation): array
     {
+        /** @var array<int, array{reservation: ClassroomReservation, triggers: list<int>, slots: array<int, array{slot: ClassroomReservationSlot, triggers: list<int>}>}> $groups */
         $groups = [];
         foreach ($reservation->slots()->whereNull('status')->get() as $slot) {
             foreach ($this->overlappingUndecidedSlots($reservation, $slot) as $other) {
@@ -344,7 +345,11 @@ class ReservationReviewService
         return $items;
     }
 
-    /** 把時段列成「2026-11-27 第 1 節、第 2 節，2026-11-28 第 3 節」：依時間排序，同一天合併。 */
+    /**
+     * 把時段列成「2026-11-27 第 1 節、第 2 節，2026-11-28 第 3 節」：依時間排序，同一天合併。
+     *
+     * @param  iterable<ClassroomReservationSlot>  $slots
+     */
     public static function slotsText(iterable $slots): string
     {
         $byDate = collect($slots)
@@ -358,6 +363,7 @@ class ReservationReviewService
      * 把和已核准時段重疊的時段拒絕；整筆制的申請整筆拒絕。回傳是否整筆、拒絕的時段數與日期節次。
      *
      * @param  list<array{slot: ClassroomReservationSlot, class_name: string}>  $conflicts
+     * @return array{whole: bool, count: int, text: string}
      */
     private function rejectConflictingSlots(ClassroomReservation $reservation, array $conflicts): array
     {
