@@ -797,6 +797,8 @@
             document.addEventListener('click', function (event) {
                 var a = event.target.closest && event.target.closest('a[href]');
                 if (!a || a.target === '_blank' || a.hasAttribute('data-bs-toggle') || a.getAttribute('href').charAt(0) === '#') return;
+                // 下載連結（有 download 屬性，例如設備 QR Code 的「下載成 JPG／SVG」）：照瀏覽器原本的行為下載，不要拿去換頁。
+                if (a.hasAttribute('download')) return;
                 // data-modal-stay（例如對話框裡清單的分頁）：就在對話框裡換頁（分頁連結本來就帶著 modal=1）。
                 if (a.closest('[data-modal-stay]')) return;
                 // 對話框裡的 data-modal-frame 連結（例如報修案件裡的「填寫維修紀錄」）：在同一個對話框疊一層打開，關掉回到原本那一層。

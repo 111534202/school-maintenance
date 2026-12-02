@@ -117,4 +117,15 @@ class RepairFoundLocationAndBoardSortTest extends TestCase
             ->assertSee('下載成 SVG（印刷用）')
             ->assertDontSee('預覽入口頁');
     }
+
+    // 從設備列表點開設備詳細頁時是在對話框（?modal=1）裡：對話框會把連結拿去換頁，下載連結（download 屬性）要略過，否則 JPG／SVG 下載不了。
+    public function test_download_links_inside_the_popup_are_not_turned_into_navigation(): void
+    {
+        $this->actingAs($this->makeUserWithRole('admin', '系統管理員'));
+        $device = $this->device('DEV-0001', $this->classroom('A101'));
+
+        $this->get(route('devices.show', ['device' => $device, 'modal' => 1]))->assertOk()
+            ->assertSee('id="qrDownloadJpg"', false)
+            ->assertSee("if (a.hasAttribute('download')) return;", false);
+    }
 }
