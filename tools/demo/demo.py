@@ -22,8 +22,8 @@ DB = os.environ.get('DEMO_DB', 'school_demo_e2e')   # 名稱一定要以 _e2e �
 PORT = int(os.environ.get('DEMO_PORT', '8000'))
 BASE = f'http://127.0.0.1:{PORT}'
 ENV = dict(os.environ, DB_DATABASE=DB, APP_ENV='local', APP_DEBUG='false', APP_URL=BASE, APP_LOCALE='zh_TW',
-           MAIL_MAILER='log', SESSION_LIFETIME='480',
-           FEATURE_AI_MAINTENANCE='true')   # 簡報有介紹 AI，展示時打開（系統預設是隱藏的）；不想顯示就刪掉這一行
+           MAIL_MAILER='log', SESSION_LIFETIME='480')
+# AI 預防保養：系統預設隱藏（和劉家芸的版本一致），展示時也維持隱藏。要打開就在上面加 FEATURE_AI_MAINTENANCE='true'。
 ACCOUNTS = ['teacher', 'it_manager', 'repairer', 'admin']
 
 
